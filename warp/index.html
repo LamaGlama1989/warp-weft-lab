@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<!-- Content Security Policy（API.md「5. セキュリティ」）：スクリプトと通信の先を自分のサイトだけにする。変えるときは、ほかのページと tools/lite-csp.mjs もそろえる。
+     このページだけ 'unsafe-eval' を許す：グラフ（Graphic Walker の中の vega）が、グラフの式を Function で組み立てるため（ページの中のスクリプトは許さないので、データに仕込んだ HTML からは動かない） -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Warp Lab｜縦持ちデータを作る</title>
+<meta name="description" content="Warp Lab：見やすい多重ヘッダの表で入力し、縦持ち（1つの値が1行）のきれいなデータとして保存する。対になる Weft Lab で、集めてつないで使う">
+<script src="../shared/theme.js"></script>
+<link rel="stylesheet" href="../shared/ui/tokens.css">
+<link rel="stylesheet" href="../shared/ui/base.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="../shared/stats.css">
+<link rel="stylesheet" href="../shared/finder.css">
+</head>
+<body>
+<header class="app">
+  <div class="hl">
+  <button id="btnSidebar" class="ghost icon" title="サイドバーを開閉" aria-label="サイドバーを開閉">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.75" y="2.75" width="12.5" height="10.5" rx="2"/><path d="M6 2.75v10.5"/><path d="M3.5 5.5h1M3.5 7.5h1" stroke-linecap="round"/></svg>
+  </button>
+  <!-- パンくず：ホーム画面と同じ印（色だけアプリの色）と名前。押すとホーム画面へ戻る（サイドバーの開閉は左端のまま） -->
+  <a class="crumb" href="../" title="ホーム画面へ戻る（Warp Lab と Weft Lab を選ぶ画面）。作業はこのブラウザに自動保存されているので消えません"><svg class="mk" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5.5 3v14M10 3v14M14.5 3v14"/><path d="M2.5 7.5h1M7.5 7.5h0M12.5 7.5h0M16.5 7.5h1M7.5 12.5h0M2.5 12.5h0"/><path d="M7.5 7.5h0.5M12 7.5h0.5M2.5 12.5h1M7.5 12.5h5M16.5 12.5h1"/></svg><span class="lbl">Warp</span><svg class="sep" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 3.5 4.5 4.5L6 12.5"/></svg></a>
+  <!-- データの情報（名前＝表のタイトル・プロジェクト・タグ）。入力欄の見た目で出し、押すとデータの情報のダイアログを開く。
+       名前を変えられるのはダイアログの中だけ（renderMetaChip） -->
+  <button id="btnMeta" class="metafield" aria-haspopup="dialog" title="データの情報（名前・プロジェクト・タグ）。押すと変えられます">
+    <span class="mf-title" id="mfTitle"></span><span class="mf-sub" id="metaChip"></span></button>
+  </div>
+  <div class="modeseg" role="tablist" aria-label="入力・集計・グラフの切り替え"><button role="tab" data-mode="input" title="多重ヘッダの表を作り、表かフォームで入力する"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M1.5 6h13M1.5 9.5h13M6 6v7.5"/></svg>入力</button><button role="tab" data-mode="stats" title="縦持ちデータを集計する（平均・SD など）"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2.5 13.5h11"/><path d="M4.5 11V7.5M8 11V4M11.5 11V6"/></svg>集計</button><button role="tab" data-mode="graph" title="Graphic Walker で、列をドラッグして自由にグラフを作る"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2.5 2.5v11h11"/><circle cx="6" cy="9.5" r="1"/><circle cx="9" cy="6.5" r="1"/><circle cx="12" cy="4.5" r="1"/><circle cx="10.5" cy="9" r="1"/></svg>グラフ</button></div>
+  <div class="hr">
+  <!-- 表を入れ替える操作（新しく作る・読み込む）と、表を送り出す操作（アップロード）。どの画面からでも使う -->
+  <div class="hmenu">
+    <button id="btnNewMenu" class="ghost" aria-haspopup="menu" aria-expanded="false" aria-controls="newMenu" title="白紙か、テンプレートから新しい表を作る">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg><span class="lbl">新しく作る</span><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 6.5 3.5 3.5 3.5-3.5"/></svg></button>
+    <div class="hpop" id="newMenu" role="menu" hidden>
+      <button id="btnNew" role="menuitem" title="行属性・項目が空の表から作る">白紙から</button>
+      <label class="btn" role="menuitem" title="保存した作業ファイルの行属性・項目・条件だけを使い、値は空にして作る（続きから作業するときは「読み込む」）">作業ファイル (.warp) から…<input type="file" id="fileTemplate" accept=".warp" hidden></label>
+      <!-- 組織のテンプレートの一覧（区切りの線・見出しも含めて renderTplList で作る。組織の設定になければ空） -->
+      <div id="tplList"></div>
+    </div>
+  </div>
+  <div class="hmenu">
+    <button id="btnOpenMenu" class="ghost" aria-haspopup="menu" aria-expanded="false" aria-controls="openMenu" title="作業ファイル・クリップボード・サーバーから表を読み込む">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.75 12.5V4a1.25 1.25 0 0 1 1.25-1.25h3l1.5 1.5H13A1.25 1.25 0 0 1 14.25 5.5v7A1.25 1.25 0 0 1 13 13.75H3A1.25 1.25 0 0 1 1.75 12.5Z"/></svg><span class="lbl">読み込む</span><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 6.5 3.5 3.5 3.5-3.5"/></svg></button>
+    <div class="hpop" id="openMenu" role="menu" hidden>
+      <label class="btn" role="menuitem" title="「作業ファイルに保存」で保存した .warp を開き、続きから作業する">作業ファイル (.warp) から…<input type="file" id="fileLoad" accept=".warp" hidden></label>
+      <button id="btnImport" role="menuitem" title="Excel などでコピーした横持ちの表を貼り付けて、この形に取り込む">クリップボードから…</button>
+      <hr>
+      <button id="btnServer" role="menuitem" title="サーバー（保管庫）にアップロードしたデータを、データの情報（名前・プロジェクト・タグ・項目・条件の値など）で探して開く">サーバーから…</button>
+      <hr>
+      <button id="btnStore" role="menuitem" title="組織の設定・テンプレート・外部の DB・データを読み、アップロードを書く保管庫のフォルダを選び直す">保管庫のフォルダ…<span class="soon" id="storeName"></span></button>
+    </div>
+  </div>
+  <button id="btnUpload" class="primary" title="縦持ちの表と表の構造をサーバーにアップロードします。確認が必要な点（エラー）がすべて解決した表だけアップロードできます。サーバーの保管庫が確かめてから、検索に出ます">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 10.5v-8M4.5 6 8 2.5 11.5 6M3 13.5h10"/></svg>
+    <span class="lbl">データをアップロード</span>
+  </button>
+  </div>
+</header>
+<!-- 入力の画面の上の段：入力の方法の切り替え・元に戻す ／ 右端に自動保存の表示と作業ファイルの保存（集計・グラフの画面では出さない） -->
+<div class="tabbar inputbar" id="inputBar">
+  <div class="ptabs" role="tablist" aria-label="入力の方法の切り替え"><button role="tab" data-itab="grid" title="多重ヘッダの表を作り、表に入力する">表<span class="tfull">で入力</span></button><button role="tab" data-itab="form" title="対象を1つずつ（最大3つまで）フォームで入力する">フォーム<span class="tfull">で入力</span></button><button role="tab" data-itab="long" title="入力した値が、縦持ちデータ（1つの値が1行）としてどう保存されるかを見る">縦持ち<span class="tfull">で確認</span></button></div>
+  <span class="vsep"></span>
+  <button id="btnUndo" class="ghost icon" title="元に戻す (Ctrl+Z)" aria-label="元に戻す">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 3.5 2.5 6.5l3 3"/><path d="M2.5 6.5h7a4 4 0 0 1 0 8H7"/></svg>
+  </button>
+  <button id="btnRedo" class="ghost icon" title="やり直し (Ctrl+Y)" aria-label="やり直し">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m10.5 3.5 3 3-3 3"/><path d="M13.5 6.5h-7a4 4 0 0 0 0 8H9"/></svg>
+  </button>
+  <span class="spacer"></span>
+  <span class="savestate" id="saveState" title="入力した表（構造と値）をこのブラウザに自動保存しています。ファイルとして残すときは「作業ファイルに保存」を使ってください"></span>
+  <button id="btnSave" class="ghost" title="作業中の表を作業ファイル（.warp）で保存（「読み込む → 作業ファイルから」で続きから作業できます。テンプレートとしても使えます）">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/></svg><span class="tfull">作業ファイルに</span>保存
+  </button>
+</div>
+<main>
+  <aside id="structSide">
+    <!-- ① 行属性：調べた対象を示す列 -->
+    <div class="section">
+      <h2>行属性</h2>
+      <p class="lead">調べた対象（個体・株・被験者など）を示す列。表の左端・右端のどちらに置くかは、行の右の切り替えで選びます。</p>
+      <div id="attrList"></div>
+      <details class="help">
+        <summary>行属性とは</summary>
+        <p class="hint">
+          個体ID・日付・備考など、その行のすべてのレコードに付く列です。縦持ちデータでは、左端の行属性は先頭側、右端の行属性は値の後ろに並びます。
+          <span style="letter-spacing:-2px">⋮⋮</span> をドラッグすると並べ替えられます。名前の欄で <kbd>Enter</kbd> を押すと、すぐ下に追加します。
+        </p>
+      </details>
+    </div>
+
+    <!-- ② 項目：何を測ったか（名前・単位・入力の種類はここだけで書く） -->
+    <div class="section" id="itemSec">
+      <h2>項目<button class="small" id="btnBulkLink" hidden title="名前を書いた項目を、まとめて外部の DB と連携します（DB の名前・同義語に当たるかを一覧で確かめてから）">DB と連携…</button><span class="count" id="itemCount"></span></h2>
+      <p class="lead">何を測ったか。名前・単位・入力の種類はここで書きます。</p>
+      <div id="items"></div>
+      <details class="help">
+        <summary>キー操作</summary>
+        <p class="hint">
+          名前の欄で <kbd>Enter</kbd> を押すと、同じ条件・入力の種類の項目をすぐ下に追加します。<kbd>↑</kbd><kbd>↓</kbd> で上下の項目へ移ります。
+          <span style="letter-spacing:-2px">⋮⋮</span> をドラッグすると並べ替えられます。
+        </p>
+      </details>
+    </div>
+
+    <!-- ③ 条件：どの項目をどんな条件ごとに測ったか（帯の表。中央の項目名は表示だけ） -->
+    <div class="section" id="bandSec">
+      <h2>条件<span class="count" id="valCount"></span></h2>
+      <p class="lead">どの項目を、どんな条件ごとに測ったか。マスを押すと帯が掛かります。</p>
+      <div class="bandscroll" id="bandScroll"><div id="bands"></div></div>
+      <div class="bandhint"><span>← 項目より左の条件は、表の見出しの上の段</span><span>右の条件は下の段 →</span></div>
+      <div id="bandNote"></div>
+      <div id="editor"></div>
+      <details class="help">
+        <summary>使い方</summary>
+        <p class="hint">
+          条件の列のマスを押すと、その項目に条件の帯が掛かります。縦にドラッグすると、まとめて掛けたり外したりできます。
+          反復も、名前を「反復」にした1つの条件として作ります。
+        </p>
+        <p class="hint">
+          条件の名前を押すと、下に値の編集欄が開きます。値は <kbd>Enter</kbd> で追加します。空の値は、編集欄を閉じたときに消えます。
+          条件の名前と「項目」の見出しをドラッグすると、表の見出しの段の順を変えられます。表の見出しの × で、測っていない組み合わせを外せます。
+        </p>
+      </details>
+    </div>
+
+    <div class="section" id="msgBox" hidden>
+      <h2>確認が必要な点</h2>
+      <ul class="msgs" id="msgs"></ul>
+    </div>
+  </aside>
+  <!-- フォームの画面のサイドバー：入力する対象（行）の一覧 -->
+  <aside id="targetSide">
+    <div class="tg-head">
+      <h2>対象<span class="count" id="tgCount"></span></h2>
+      <p class="lead" id="tgLead"></p>
+      <div id="tgInto"></div>
+      <div class="tg-search"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5l3 3"/></svg>
+        <input type="search" id="tgQuery" placeholder="ID の一部で探す" spellcheck="false" autocomplete="off" aria-label="ID の一部で探す">
+        <button id="tgClear" title="検索を消す" hidden>×</button></div>
+      <div id="tgMenu"></div>
+      <div class="tg-filter"><label class="check"><input type="checkbox" id="tgOnlyTodo"> 未入力がある対象だけ</label><span class="hits" id="tgHits"></span></div>
+    </div>
+    <div class="tg-list" id="tgList"></div>
+    <div class="tg-foot" id="tgFoot" hidden></div>
+  </aside>
+  <!-- 縦持ちで確認のサイドバー：列の値で絞り込む（見るためだけ。CSV とコピーは全体） -->
+  <aside id="longSide">
+    <div class="section"><h2>絞り込み<span class="count" id="lfCount"></span></h2>
+      <p class="lead">列ごとに、見たい値だけに印を付けます。いくつかの列で絞ると、すべてに当てはまる行だけを出します。絞り込みは見るためだけで、CSV とコピーはいつも全体です。</p>
+      <button class="link lf-clear" id="lfClear" hidden>絞り込みをすべて外す</button>
+      <div id="lfCols"></div></div>
+  </aside>
+  <!-- 集計の画面のサイドバー：まとめる列・統計量・図・絞り込み -->
+  <aside id="statSide">
+    <div class="section"><h2>まとめる列<span class="count" id="stGroupCount"></span></h2>
+      <p class="lead">印を付けた列の値が同じ行どうしを、1つのグループにまとめて計算します。印を外した列は、まとめて計算します。</p>
+      <div id="stGroup"></div></div>
+    <div class="section"><h2>統計量</h2>
+      <p class="lead">数値の項目について計算します。数値でない項目は、値ごとの件数（度数）だけを出します。NA と未入力は計算から外します。</p>
+      <div class="st-chips" id="stStats"></div></div>
+    <div class="section" id="stGraphSec" hidden><h2>図</h2>
+      <p class="lead">まとめる列を、横軸・色に割り当てます。項目ごと（残りの列があればさらに分けて）に別の図にします。</p>
+      <div id="stGraph"></div></div>
+    <div class="section"><h2>絞り込み</h2>
+      <p class="lead">一部の行だけで計算します（例: 処理区 = 対照）。複数あるときは、すべてに当てはまる行です。</p>
+      <div id="stFilter"></div></div>
+  </aside>
+  <div class="resizer" id="sideResizer" role="separator" aria-orientation="vertical" tabindex="0"
+       title="ドラッグでサイドバーの幅を変更 ／ ダブルクリックで元の幅"></div>
+
+  <section class="content">
+    <div id="tab-grid" class="tabpane">
+      <div class="toolbar">
+        <label class="check" title="オフにすると三線表そのままの見た目で確認できます"><input type="checkbox" id="showGuides" checked> セルの罫線</label>
+        <button class="small ghost" id="btnRestore" hidden title="表の見出しの × で外した組み合わせを、すべて表に戻します"></button>
+        <span class="spacer"></span>
+        <button class="small ghost badbtn" id="btnBad" hidden title="入力の種類に合わない値（クリックで次のセルへ）"></button>
+        <span class="status" id="gridStatus"></span>
+      </div>
+      <div class="tablewrap"><div class="sheet" id="gridWrap"><table class="grid" id="grid"></table></div></div>
+      <div class="recbar" id="recbar"></div>
+    </div>
+
+    <div id="tab-long" class="tabpane" hidden>
+      <div class="toolbar">
+        <label class="check"><input type="checkbox" id="skipEmpty" checked> 空セルを出力しない</label>
+        <button class="small" id="btnCsv" title="縦持ちデータを CSV ファイルで保存（R・Python・Excel で読めます）">CSV で保存</button>
+        <button class="small" id="btnCopyLong" title="表計算ソフトに貼り付けられる形（タブ区切り）でコピー">表をコピー</button>
+        <span class="spacer"></span>
+        <span class="status" id="longStatus"></span>
+      </div>
+      <div class="tablewrap longwrap"><table class="long" id="longTable"></table></div>
+    </div>
+  </section>
+
+  <!-- フォームの画面：入力枠（最大3つ）。入るだけ横に並べ、入りきらないときは上の切り替えで移る -->
+  <section class="formview" id="formView"></section>
+
+  <!-- 集計の画面：処理の流れと結果（横に並べる・縦に並べる・図にする） -->
+  <section class="statview" id="statView"></section>
+
+  <!-- グラフの画面：Graphic Walker（CDN）を初めて開いたときに読み込む -->
+  <section class="gwview" id="gwView">
+    <div class="st-bar">
+      <span class="lab">渡すデータの形</span>
+      <div class="seg" id="gwShape"><button data-gwshape="long">縦持ち（保存形式のまま）</button><button data-gwshape="wide">項目ごとの列</button></div>
+      <span class="gw-note" id="gwNote"></span>
+      <span class="spacer"></span>
+      <span class="status" id="gwStatus"></span>
+      <button class="small" id="gwExport" title="作ったグラフとデータを、1つの HTML ファイルに保存します。ほかの人にファイルを渡せば、ブラウザで見られます（インターネットへの接続が要ります）">HTML で保存</button>
+    </div>
+    <div class="gw-mount" id="gwMount"></div>
+  </section>
+</main>
+<!-- 横持ちの表の取り込み：貼り付け（か CSV）→ 推測した分け方を見本で確かめて直す → 取り込む -->
+<dialog class="imp" id="impDlg" aria-labelledby="impTitle">
+  <div class="imp-head"><h2 id="impTitle">横持ちの表を取り込む</h2><span class="spacer"></span><button class="xdel" data-impclose title="閉じる（Esc）">×</button></div>
+  <div class="imp-body">
+    <p class="lead">Excel などで、見出しの行も含めて表を選んでコピーし、下に貼り付けます。CSV の文字を貼り付けてもかまいません（どちらかは自動で見分けます）。行属性・項目・条件への分け方を推測するので、見本で確かめて、違っていたら直してください。</p>
+    <textarea id="impText" class="imp-text" spellcheck="false" placeholder="ここに貼り付け（Ctrl+V）"></textarea>
+    <div class="imp-fmt" id="impFmt"></div>
+    <div id="impSet" hidden>
+      <div class="imp-steps" id="impSteps"></div>
+      <div class="imp-rh">見出しの各行の役割（項目：何を測ったか ／ 単位：項目の単位 ／ 条件：どんな条件で測ったか）</div>
+      <div id="impRoles"></div>
+    </div>
+    <ul class="msgs imp-msgs" id="impMsgs"></ul>
+    <div class="imp-prev" id="impPrev" hidden></div>
+  </div>
+  <div class="imp-foot"><span class="imp-sum" id="impSum"></span><span class="spacer"></span><span class="imp-note">今の表と置き換えます（元に戻すで戻せます）</span>
+    <button data-impclose>キャンセル</button><button class="primary" id="impGo" disabled>取り込む</button></div>
+</dialog>
+<!-- 外部の DB の ID がない名前があるとき（アップロードを止める）：DB の管理者にそのまま頼める文を出す -->
+<dialog class="imp dbmiss" id="dbMissDlg" aria-labelledby="dbMissTitle">
+  <div class="imp-head"><h2 id="dbMissTitle">外部の DB の ID がない名前があります</h2><span class="spacer"></span><button class="xdel" data-dbmissclose title="閉じる（Esc）">×</button></div>
+  <div class="imp-body">
+    <p class="lead">ID のない名前があるため、アップロードできません。下の文をコピーして DB の管理者に送り、ID を付けてもらってください。ID が付いたあとでもう一度「データをアップロード」を押すと、DB を読み直して、同じ名前に ID を付けます（名前が違うときは、名前の欄で DB の名前から選び直します）。</p>
+    <textarea id="dbMissText" class="imp-text" readonly spellcheck="false"></textarea>
+  </div>
+  <div class="imp-foot"><span class="spacer"></span><button data-dbmissclose>閉じる</button><button class="primary" id="dbMissCopy">コピー</button></div>
+</dialog>
+<!-- 項目をまとめて外部の DB と連携：DB の名前・同義語に当たるかを一覧で確かめてから、選んだ項目をまとめて連携する -->
+<dialog class="imp bulk" id="bulkDlg" aria-labelledby="bulkTitle">
+  <div class="imp-head"><h2 id="bulkTitle">項目をまとめて外部の DB と連携</h2><span class="spacer"></span><button class="xdel" data-blclose title="閉じる（Esc）">×</button></div>
+  <div class="imp-body">
+    <p class="lead">DB の名前か同義語に当たる項目を選んであります。同義語は DB の正式名称に置き換えます。DB にない項目も選べますが、ID がないので、DB の管理者に ID を付けてもらうまでアップロードできません。</p>
+    <div class="bl-db"><span class="lab">連携する DB</span><select id="blDb" aria-label="連携する外部の DB"></select>
+      <span class="spacer"></span><button class="small" data-blpick="hit">当たるものだけ選ぶ</button><button class="small" data-blpick="all">すべて選ぶ</button></div>
+    <p class="pop-note" id="blState" hidden></p>
+    <div class="bl-list" id="blList"></div>
+  </div>
+  <div class="imp-foot"><span class="imp-sum" id="blSum"></span><span class="spacer"></span><span class="imp-note">元に戻すで戻せます</span>
+    <button data-blclose>キャンセル</button><button class="primary" id="blGo" disabled>連携</button></div>
+</dialog>
+<!-- データの情報：名前・プロジェクト（組織の設定にプロジェクトの DB があるときだけ）・タグ。項目・条件などはアップロードのときに表から付ける -->
+<dialog class="imp meta" id="metaDlg" aria-labelledby="metaTitle">
+  <div class="imp-head"><h2 id="metaTitle">データの情報</h2><span class="spacer"></span><button class="xdel" data-mdclose title="閉じる（Esc）">×</button></div>
+  <div class="imp-body">
+    <p class="lead">アップロードするデータに付ける情報です。データを開かなくても、何のデータか分かるようにします。行属性・項目・条件の名前と値、件数は、アップロードのときに表から自動で付けます。</p>
+    <ul class="msgs md-need" id="mdNeed" hidden></ul>
+    <label class="md-row"><span class="lab">名前<b class="req">必須</b></span><input type="text" id="mdName" spellcheck="false" placeholder="データの名前（表のタイトル）"></label>
+    <div class="md-row" id="mdProjRow">
+      <label class="lab" for="mdProj">プロジェクト<b class="req">必須</b></label>
+      <div class="md-f"><input type="text" id="mdProj" class="md-pick" spellcheck="false" autocomplete="off" placeholder="プロジェクトの名前か ID（▾ か Alt+↓ で一覧）">
+        <p class="pop-note" id="mdProjNote"></p></div>
+    </div>
+    <div class="md-row">
+      <label class="lab" for="mdFrom">データの時期<b class="req">必須</b></label>
+      <div class="md-f"><div class="md-years"><input type="text" id="mdFrom" inputmode="numeric" maxlength="4" spellcheck="false" autocomplete="off" placeholder="2024" aria-label="始めの年"><span>年 〜</span>
+        <input type="text" id="mdTo" inputmode="numeric" maxlength="4" spellcheck="false" autocomplete="off" placeholder="同じ年" aria-label="終わりの年"><span>年</span></div>
+        <p class="pop-note" id="mdPeriodNote"></p></div>
+    </div>
+    <div class="md-row">
+      <label class="lab" for="mdTagIn">タグ</label>
+      <div class="md-f"><div class="md-tags" id="mdTags"></div>
+        <div class="md-add"><input type="text" id="mdTagIn" class="md-pick" spellcheck="false" autocomplete="off" placeholder="タグを追加（Enter。▾ か Alt+↓ で候補）">
+          <button class="small" id="mdTagAdd">追加</button></div>
+        <div class="md-cands" id="mdCands"></div>
+        <p class="pop-note">候補から選ぶほか、候補にないタグも付けられます（候補にないタグは点線の枠で表示します）。</p></div>
+    </div>
+  </div>
+  <div class="imp-foot"><span class="spacer"></span><span class="imp-note">元に戻すで戻せます</span>
+    <button data-mdclose>キャンセル</button><button class="primary" id="mdGo">決定</button></div>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="pop" id="typePop" hidden></div>
+<div class="menu" id="choiceMenu" hidden></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

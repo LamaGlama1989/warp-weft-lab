@@ -1,0 +1,191 @@
+  /* Weft Lab の見た目（mockup_weft.html で決めた形）。
+   * 見た目のルールは Warp Lab と同じ：グレーの面は書ける・選べる ／ 青い文字は押せる ／ それ以外はただの文字 */
+  /* 色・寸法は ../shared/ui/tokens.css、ボタン・入力欄・上部バー・サイドバーの欄・通知など両方のアプリで同じものは ../shared/ui/base.css */
+  :root { --app: var(--weft); --app-hover: var(--weft-hover); }   /* アプリの色（ホーム画面の Weft と同じ緑）。上部バーの飾りと保存ボタン */
+  body { display: grid; grid-template-rows: var(--bar-h) minmax(0, 1fr); }
+
+  /* ---- 上部バー（Weft Lab だけのもの） ---- */
+  #btnSave { margin-left: 8px; background: var(--app); border-color: var(--app); color: var(--on-c); }
+  #btnSave:hover:not(:disabled) { background: var(--app-hover); border-color: var(--app-hover); }
+  #title { width: 360px; max-width: 100%; height: 32px; padding: 0 10px; border: 1px solid var(--border); border-radius: 4px; background: var(--field); font-weight: 500; }
+  #title::placeholder { color: var(--faint); font-weight: 400; }
+  #title:hover { background: var(--field-hover); }
+  #title:focus { background: var(--panel); border-color: var(--accent); }
+  .appname { font-size: 11px; color: var(--faint); white-space: nowrap; }
+  .modeseg .badge { margin-left: 2px; }
+  .savestate { margin-right: 8px; }
+
+  /* ---- 本体：サイドバー＋メイン ---- */
+  main { display: grid; grid-template-columns: 340px minmax(0, 1fr); min-height: 0; }
+  .pane { overflow: auto; min-width: 0; background: var(--bg); }
+  .screen { display: none; height: 100%; min-height: 0; }
+  .screen.on { display: contents; }
+
+  /* データセットの一覧 */
+  .ds { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 2px 10px; padding: 10px 8px 10px 10px; border-radius: 6px;
+        position: relative; align-items: start; }
+  .ds + .ds { margin-top: 2px; }
+  .ds:hover { background: var(--hover); }
+  .ds::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 2px; background: var(--c); }
+  .ds input { margin-top: 3px; }
+  .ds .t { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ds .m { grid-column: 2; font-size: 11.5px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 0 8px; }
+  .ds .m code { font: 11px var(--mono); color: var(--faint); }
+  /* ドラッグで並べ替え：つかんだカードは薄く、入る位置に線を出す */
+  .ds[draggable="true"] { cursor: grab; }
+  .ds.dragging { opacity: .4; }
+  .ds.drop-before { box-shadow: inset 0 2px 0 var(--accent); }
+  .ds.drop-after { box-shadow: inset 0 -2px 0 var(--accent); }
+  .ds .x { grid-column: 3; grid-row: 1; width: 22px; height: 22px; padding: 0; justify-content: center; border: none; background: none;
+           color: var(--faint); opacity: 0; }
+  .ds:hover .x { opacity: 1; }
+  .ds.off .t, .ds.off .m { opacity: .45; text-decoration: line-through; }
+  .ds .tags { grid-column: 2; display: flex; gap: 4px; flex-wrap: wrap; margin-top: 3px; }
+  .tag { font-size: 11px; padding: 0 6px; border-radius: 3px; background: var(--warn-soft); color: var(--warn); line-height: 18px; }
+  .tag.ok { background: var(--attr-soft); color: var(--attr); }
+  .addrow { display: flex; gap: 6px; margin-top: 10px; }
+  .sumgrid { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 12px; }
+  .sumgrid dt { color: var(--muted); }
+  .sumgrid dd { margin: 0; font-variant-numeric: tabular-nums; }
+  .note { font-size: 11.5px; color: var(--faint); line-height: 1.6; margin: 8px 0 0; }
+
+  /* データの画面の中のタブ（段とタブの形は ../shared/ui/base.css の .tabbar・.ptabs）。段はスクロールしても上に貼り付ける */
+  .subbar { position: sticky; top: 0; z-index: 5; }
+  /* タブの下の画面は、選んでいるタブと同じ色 */
+  .dataroot { min-width: 0; background: var(--panel); min-height: 100%; }
+  /* 縦持ちで確認：画面の高さいっぱいに広げ、表だけを .longwrap の中でスクロールする。
+   * 見出しの行は .longwrap の上端に貼り付けるので、スクロールしても位置が変わらない */
+  .dataroot.fill { height: 100%; display: flex; flex-direction: column; }
+  .dataroot.fill .subbar { position: static; flex: none; }
+  /* 余白はほかのタブと同じ。表の領域（.longwrap）だけがスクロールする */
+  .dataroot.fill #v-long { flex: 1; min-height: 0; max-width: none; padding: 18px 20px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+  /* 縦持ちで確認の絞り込み（表の上の1段） */
+  .lfilter { flex: none; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+  .lfilter select { max-width: 240px; border-color: var(--border); background: var(--panel); }
+  .lfilter select.on { border-color: var(--accent); color: var(--accent); }
+  .badge { font-size: 11px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--warn-soft); color: var(--warn);
+           display: inline-flex; align-items: center; justify-content: center; font-weight: 600; }
+  .badge.zero { background: var(--attr-soft); color: var(--attr); }
+  .subbar button.icon { width: 28px; height: 28px; padding: 0; justify-content: center; align-self: center; }
+  .subbar button.icon svg { width: 16px; height: 16px; }
+  .subbar button.icon:disabled:hover { background: transparent; }
+  .subbar .right { display: flex; align-items: center; gap: 8px; align-self: center; font-size: 12px; color: var(--muted); }
+  .view { padding: 18px 20px 40px; max-width: 1180px; }
+  .view h3 { font-size: 14px; margin: 22px 0 4px; display: flex; align-items: baseline; gap: 8px; }
+  .view h3:first-child { margin-top: 0; }
+  .view h3 small { font-weight: 400; color: var(--faint); font-size: 12px; }
+  .view p.lead { margin-bottom: 10px; }
+  .toolbar { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; font-size: 12px; color: var(--muted); }
+  .toolbar label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+
+  /* 名前の突き合わせの表：名前 × データセット */
+  table.grid { border-collapse: separate; border-spacing: 0; background: var(--sheet); border: 1px solid var(--border); border-radius: 6px;
+               width: 100%; font-size: 12.5px; }
+  table.grid th, table.grid td { padding: 5px 10px; border-bottom: 1px solid var(--cell-line); text-align: left; white-space: nowrap; }
+  table.grid tr:last-child td { border-bottom: none; }
+  table.grid thead th { font-size: 11.5px; font-weight: 600; color: var(--muted); background: var(--panel-2); position: sticky; top: 40px; z-index: 2; }
+  table.grid thead th:first-child { border-top-left-radius: 6px; }
+  table.grid thead th:last-child { border-top-right-radius: 6px; }
+  table.grid tbody tr:hover td { background: var(--row-hover); }
+  table.grid th.dcol, table.grid td.dcol { text-align: center; width: 92px; }
+  th.dcol .dname { display: inline-flex; align-items: center; gap: 5px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c); flex: none; display: inline-block; }
+  .has { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; height: 20px; border-radius: 10px; font-size: 11px;
+         font-variant-numeric: tabular-nums; background: color-mix(in srgb, var(--c) 14%, transparent); color: var(--c); font-weight: 600; }
+  .none { color: var(--faint); }
+  td.nm { font-weight: 500; }
+  td.nm .u { color: var(--faint); font-weight: 400; margin-left: 4px; }
+  td.to { width: 260px; }
+  td.to .wrap { display: flex; align-items: center; gap: 6px; }
+  td.to .arrow { color: var(--faint); }
+  td.to input { width: 180px; }
+  td.to.changed input { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  td.st { width: 150px; font-size: 11.5px; }
+  .st-part { color: var(--warn); }
+  .st-all { color: var(--faint); }
+  .st-merged { color: var(--accent); }
+  tr.groupend td { border-bottom: 1px solid var(--border-strong); }
+  .vgroup td { background: var(--panel-2); font-size: 11.5px; color: var(--muted); font-weight: 600; }
+
+  /* 型をそろえる */
+  .tcard { background: var(--sheet); border: 1px solid var(--border); border-radius: 6px; padding: 12px 14px; margin-bottom: 10px; }
+  .tcard .head { display: flex; align-items: center; gap: 10px; }
+  .tcard .head b { font-size: 13.5px; }
+  .tcard .head .spacer { flex: 1; }
+  .tcard table { margin-top: 8px; font-size: 12.5px; border-collapse: collapse; }
+  .tcard td { padding: 3px 14px 3px 0; }
+  .tcard .na { margin-top: 8px; padding: 6px 10px; background: var(--warn-soft); color: var(--warn); border-radius: 4px; font-size: 12px; }
+  .tcard .na code { font: 12px var(--mono); }
+  /* DB と連携：DB ごとのカード */
+  .dbcard.on { border-color: var(--accent); }
+  .dbcard .dbon { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  .dbcard .head code, .dbcard .key { font: 11.5px var(--mono); color: var(--faint); }
+  .dbcard .dbparts { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 10px; font-size: 12.5px; }
+  .dbcard .dbparts label { display: flex; align-items: center; gap: 6px; }
+  .dbcard .dbparts small { color: var(--faint); }
+  .dbcard .dbstat p, .dbcard .added { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); }
+  .dbcard .dbstat p.warn { color: var(--warn); }
+  .dbcard .dbstat code { font: 12px var(--mono); }
+  .dbcard .dbcols { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-top: 10px; font-size: 12.5px; }
+  .dbcard .dbcols .lab { font-weight: 600; color: var(--faint); font-size: 11.5px; }
+  .dbcard .dbcols .note { color: var(--faint); font-size: 11.5px; }
+  .dbcard .added { color: var(--text); }
+  .empty { padding: 28px; text-align: center; color: var(--faint); background: var(--sheet); border: 1px dashed var(--border-strong); border-radius: 6px; }
+
+  /* 縦持ちで確認 */
+  /* 線を隣と合わせない描き方（separate）：太い色の左枠と細い罫線が混ざっても、列の端がずれない */
+  table.long { border-collapse: separate; border-spacing: 0; background: var(--sheet); font-size: 12.5px; }
+  table.long th, table.long td { padding: 4px 10px; border-bottom: 1px solid var(--cell-line); border-right: 1px solid var(--cell-line); white-space: nowrap; }
+  /* 見出しの行はスクロールしても上に貼り付ける（中身より上に描く） */
+  table.long th { position: sticky; top: 0; z-index: 2; background: var(--panel-2); font-size: 11.5px; color: var(--muted); text-align: left; }
+  table.long th.fixed { color: var(--text); }
+  table.long td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  table.long td.na { color: var(--faint); font-style: italic; }
+  /* データセットの色：行ごとに角を丸めず、太い直線の左枠でつなげて見せる（サイドバーの一覧の .ds とは別のクラス） */
+  table.long td.dscell { border-left: 5px solid var(--c); }
+  /* 見出しの左端にも同じ太さの枠（見出しと同じ色）を付けて、下の行と列の幅をそろえる */
+  table.long th:first-child { border-left: 5px solid var(--panel-2); }
+  table.long td.renamed { color: var(--accent); }
+
+  /* ノートブックの上の帯（渡したデータの知らせ・書き出し） */
+  .nbbar { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 16px; background: var(--side); border-bottom: 1px solid var(--border); font-size: 12px; color: var(--muted); }
+  .nbbar .spacer { flex: 1; }
+  .fresh { display: inline-flex; align-items: center; gap: 6px; }
+  .fresh::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--attr); }
+  .fresh[hidden] { display: none; }
+
+  /* ---- 本体で足したもの ---- */
+  .ds .t input { width: 100%; }
+  .ds.drop { outline: 2px dashed var(--accent-line); }
+  .dsempty { padding: 14px 10px; color: var(--faint); font-size: 12px; line-height: 1.7; border: 1px dashed var(--border-strong); border-radius: 6px; }
+  .problems { margin: 0 0 14px; padding: 8px 12px; border-radius: 6px; background: var(--danger-soft); color: var(--danger); font-size: 12px; line-height: 1.7; }
+  td.to input.bad { border-color: var(--danger); }
+  .tcard select { height: 26px; }
+  .tcard .samples { color: var(--muted); }
+  /* 表の枠：ほかのタブの表と同じ枠と角の丸み。中身が少なければ表の大きさに縮み、多ければこの中でスクロールする。
+   * 伸び縮み（flex-shrink）させると幅の端数が切り詰められ、0.数 px のはみ出しで要らない左右のスクロールが出るので、幅は表のまま（画面より広いときだけ max-width で縮む） */
+  .longwrap { flex: none; max-width: 100%; max-height: 100%; overflow: auto; border: 1px solid var(--border); border-radius: 6px; background: var(--sheet); }
+  .dataroot.fill .longwrap { flex: 0 1 auto; min-height: 0; max-height: none; }  /* 絞り込みの段の残りに収まるように縮む */
+  table.long tr:last-child td { border-bottom: none; }
+  table.long th:last-child, table.long td:last-child { border-right: none; }
+  .bigdrop { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 12%, transparent);
+             border: 3px dashed var(--accent); font-size: 16px; font-weight: 600; color: var(--accent); pointer-events: none; }
+
+  /* ---- 集計・グラフの画面（部品の見た目は ../shared/stats.css） ---- */
+  /* サイドバーは画面ごと：データの画面はデータセットの一覧、集計の画面は集計の設定、グラフ・ノートブックは無し */
+  #statSide { display: none; }
+  body.mode-stats #side, body.mode-graph #side, body.mode-nb #side { display: none; }
+  body.mode-stats:not(.side-closed) #statSide { display: block; }
+  body.mode-stats main { grid-template-columns: 300px minmax(0, 1fr); }
+  body.mode-graph main, body.mode-nb main, body.side-closed main { grid-template-columns: minmax(0, 1fr); }
+  body.mode-graph #btnSidebar, body.mode-nb #btnSidebar { visibility: hidden; }
+  .statview, .gwview, .nbview { display: flex; height: 100%; }
+  /* ノートブック：JupyterLite を iframe で画面いっぱいに出す。読み込み中・失敗のお知らせは上に重ねる */
+  .nbview { flex-direction: column; min-width: 0; min-height: 0; background: var(--sheet); }
+  /* ほかの画面にいるあいだも、ノートブックは大きさを持ったまま見えないところに置く（display: none にすると、
+   * その間に JupyterLab が大きさ 0 で配置を計算し直し、戻ったときに潰れたまま残るため） */
+  #s-nb:not(.on) { display: block; position: fixed; inset: 0; visibility: hidden; pointer-events: none; z-index: -1; }
+  .nb-mount { flex: 1; min-height: 0; position: relative; }
+  .nb-mount iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: var(--sheet); }
+  .nb-mount .gw-msg { background: var(--sheet); }
+  .nb-mount .gw-msg[hidden] { display: none; }

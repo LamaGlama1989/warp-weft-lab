@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<!--
+  Copyright (c) Jupyter Development Team.
+  Distributed under the terms of the Modified BSD License.
+-->
+<html>
+  <head>
+    <!-- Content Security Policy（tools/lite-csp.mjs が書く） -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-oTxPiF3PvwwUn9/lH1PF2sjeU11rrsltLpEVMiMwRqw=' https://cdn.jsdelivr.net 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net; worker-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+    <script>
+      // redirect to /lab by default
+      (function () {
+        window.location.href = window.location.href.replace(
+          /(\/tree\/(index\.html)?)/,
+          '/index.html'
+        );
+      }.call(this));
+    </script>
+  </head>
+</html>

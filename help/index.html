@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<!-- Content Security Policy（API.md「5. セキュリティ」）：スクリプトと通信の先を自分のサイトだけにする。変えるときは、ほかのページと tools/lite-csp.mjs もそろえる -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>操作マニュアル｜Warp Lab / Weft Lab</title>
+<meta name="description" content="Warp Lab・Weft Lab の操作マニュアル。スライド形式で、操作説明会でもそのまま映せる">
+<!-- 操作マニュアル（スライド形式）。ホーム画面の右上のヘルプから開く。
+     今は表紙だけ。中身は開発の最終段階で作る。
+     1枚は 1280×720 で作り、画面の大きさに合わせて縮める。
+     テーマはホーム画面の設定と同じ（../shared/theme.js） -->
+<script src="../shared/theme.js"></script>
+<style>
+  :root { color-scheme: light; --bg: #e9eaee; --slide: #fff; --text: #1c2024; --muted: #555a63; --faint: #80838d; --border: #e2e3e7; --border-strong: #cdced6;
+          --side: #f5f6f8; --hover: #f0f1f3; --shadow: 0 10px 40px rgba(16, 24, 40, .12); --on-c: #fff;
+          --warp: #3e63dd; --warp-soft: #edf2fe; --weft: #0d9b8a; --weft-soft: #e6f7f4; --pin: #e0560f; --warn: #c2410c; --warn-soft: #fff1e8;
+          --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", Meiryo, sans-serif;
+          --display: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", Meiryo, sans-serif;
+          --mono: "Cascadia Mono", Consolas, "SF Mono", monospace; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme=light]) { color-scheme: dark; --bg: #08090a; --slide: #131416; --text: #edeef0; --muted: #b0b3ba; --faint: #767982; --border: #2a2c30; --border-strong: #3a3d42;
+            --side: #1a1b1e; --hover: #222326; --shadow: 0 10px 40px rgba(0, 0, 0, .5); --on-c: #0f1012;
+            --warp: #6f8cf3; --warp-soft: #1b2448; --weft: #27c3ad; --weft-soft: #0f2c28; --warn: #fb923c; --warn-soft: #2e1a0e; }
+  }
+  /* ホーム画面の設定でダークを選んだとき（OS の設定によらない） */
+  :root[data-theme=dark] { color-scheme: dark; --bg: #08090a; --slide: #131416; --text: #edeef0; --muted: #b0b3ba; --faint: #767982; --border: #2a2c30; --border-strong: #3a3d42;
+          --side: #1a1b1e; --hover: #222326; --shadow: 0 10px 40px rgba(0, 0, 0, .5); --on-c: #0f1012;
+          --warp: #6f8cf3; --warp-soft: #1b2448; --weft: #27c3ad; --weft-soft: #0f2c28; --warn: #fb923c; --warn-soft: #2e1a0e; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; overflow: hidden; background: var(--bg); color: var(--text); font: 18px/1.6 var(--font); -webkit-font-smoothing: antialiased; }
+  svg { display: block; }
+  p { margin: 0; }
+
+  /* ── 舞台：1280×720 の1枚を、画面に収まる大きさに縮めて真ん中に置く ── */
+  #stage { position: fixed; inset: 0 0 52px; display: grid; place-items: center; overflow: hidden; }
+  #deck { position: relative; width: 1280px; height: 720px; flex: none; transform-origin: center; }
+  .slide { position: absolute; inset: 0; display: none; flex-direction: column; padding: 44px 60px 46px; overflow: hidden;
+           background: var(--slide); border-radius: 10px; box-shadow: var(--shadow); --c: var(--text); --soft: var(--side); }
+  .slide.on { display: flex; }
+  .slide[data-app=warp] { --c: var(--warp); --soft: var(--warp-soft); }
+  .slide[data-app=weft] { --c: var(--weft); --soft: var(--weft-soft); }
+  /* 上の縁にアプリの色の線（ホーム画面・トップバーと同じ考え） */
+  .slide::before { content: ""; position: absolute; inset: 0 0 auto; height: 5px; background: var(--c); }
+  .slide[data-app=both]::before { background: linear-gradient(90deg, var(--warp) 50%, var(--weft) 50%); }
+  .slide > .pg { position: absolute; right: 60px; bottom: 16px; font: 13px var(--mono); color: var(--faint); }
+  .slide > .brand { position: absolute; left: 60px; bottom: 16px; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--faint); }
+
+  .kicker { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; font-size: 16px; font-weight: 600; color: var(--c); }
+  .kicker i { width: 10px; height: 10px; border-radius: 2px; background: var(--c); }
+  .slide[data-app=both] .kicker { color: var(--muted); }
+  .slide[data-app=both] .kicker i { background: linear-gradient(90deg, var(--warp) 50%, var(--weft) 50%); }
+  h1, h2, h3 { margin: 0; font-family: var(--display); }
+  h2 { font-size: 40px; font-weight: 700; line-height: 1.25; letter-spacing: -.01em; }
+  .sub { margin-top: 8px; font-size: 21px; line-height: 1.6; color: var(--muted); }
+  .body { flex: 1; min-height: 0; margin-top: 24px; display: flex; flex-direction: column; gap: 20px; }
+  .body.mid { justify-content: center; }
+  b.c { color: var(--c); }
+  .muted { color: var(--muted); }
+
+  /* 左に説明・右に画面（画像） */
+  .split { flex: 1; min-height: 0; display: grid; grid-template-columns: var(--l, 340px) 1fr; gap: 32px; align-items: start; }
+  .split.rev { grid-template-columns: 1fr var(--l, 340px); }
+
+  /* 画面の画像。.pin は画像に対する % で置く（style="left:..;top:.."） */
+  .shot { position: relative; margin: 0; border: 1px solid var(--border-strong); border-radius: 8px; background: #fff; box-shadow: 0 4px 18px rgba(16, 24, 40, .1); }
+  .shot img { display: block; width: 100%; height: auto; border-radius: 7px; }
+  .shot.crop { overflow: hidden; height: var(--h); } .shot.crop img { height: 100%; object-fit: cover; object-position: var(--pos, top left); }
+  .shot.bare { border: none; box-shadow: none; background: transparent; }
+  .shot figcaption { position: absolute; left: 10px; bottom: 10px; padding: 3px 10px; border-radius: 4px; background: rgba(28, 32, 36, .78); color: #fff; font-size: 14px; }
+  .pin, .no { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--pin); color: #fff; font: 700 15px var(--mono); }
+  .shot .pin { position: absolute; z-index: 2; transform: translate(-50%, -50%); box-shadow: 0 0 0 3px #fff, 0 2px 8px rgba(0, 0, 0, .3); }
+  .shots { display: flex; gap: 20px; align-items: flex-start; }
+  /* 画像の下に丸番号だけを並べる段（トップバーの画像など、上に重ねると隠れてしまうとき） */
+  .pinrow { position: relative; height: 30px; }
+  .pinrow .pin { position: absolute; top: 2px; transform: translateX(-50%); }
+
+  /* 番号付きの説明（画像の丸番号と対応） */
+  .pts { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+  .pts li { display: grid; grid-template-columns: 28px 1fr; gap: 12px; align-items: start; font-size: 18px; line-height: 1.55; }
+  .pts li .no { margin-top: 1px; }
+  .pts b { display: block; font-size: 19px; font-weight: 700; }
+  .pts span.muted { display: block; font-size: 16.5px; }
+  .pts.cols2 { grid-template-columns: 1fr 1fr; gap: 14px 30px; }
+  .pts.cols3 { grid-template-columns: repeat(3, 1fr); gap: 14px 28px; }
+  .pts.cols4 { grid-template-columns: repeat(4, 1fr); gap: 16px 24px; }
+
+  ul.dots { margin: 0; padding: 0; list-style: none; display: grid; gap: 9px; }
+  ul.dots li { position: relative; padding-left: 20px; font-size: 18.5px; line-height: 1.55; }
+  ul.dots li::before { content: ""; position: absolute; left: 2px; top: .75em; width: 9px; height: 2.5px; background: var(--c); }
+  ul.dots li b { font-weight: 700; }
+
+  .cols { display: grid; gap: 22px; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); align-items: stretch; }
+  .card { padding: 20px 24px; border: 1px solid var(--border); border-radius: 8px; background: var(--slide); }
+  .card.soft { background: var(--side); border-color: transparent; }
+  .card.tint { background: var(--soft); border-color: transparent; }
+  .card h3 { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 22px; font-weight: 700; }
+  .card h3 .ic { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 7px; background: var(--soft); color: var(--c); }
+  .card.tint h3 .ic, .card.soft h3 .ic { background: var(--slide); }
+  .card h3 .ic svg { width: 19px; height: 19px; }
+  .card p { font-size: 18px; line-height: 1.65; color: var(--muted); }
+  .card p + p { margin-top: 6px; }
+
+  /* 手順：番号付きの横並び */
+  .steps { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 0; counter-reset: st; }
+  .steps > div { position: relative; padding: 0 22px 0 0; counter-increment: st; }
+  .steps > div::before { content: counter(st); display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 14px; border-radius: 50%;
+                          background: var(--c); color: var(--on-c); font: 700 18px var(--mono); }
+  .steps > div::after { content: ""; position: absolute; left: 52px; right: 12px; top: 20px; height: 2px; background: var(--border); }
+  .steps > div:last-child::after { display: none; }
+  .steps h3 { font-size: 21px; font-weight: 700; margin-bottom: 6px; }
+  .steps p { font-size: 17.5px; line-height: 1.65; color: var(--muted); }
+  .steps.small > div::before { width: 32px; height: 32px; font-size: 15px; margin-bottom: 10px; }
+  .steps.small > div::after { left: 42px; top: 16px; }
+  .steps.small h3 { font-size: 18px; } .steps.small p { font-size: 16px; }
+
+  /* 表の見本（多重ヘッダの表・縦持ちの表） */
+  table.t { border-collapse: collapse; font-size: 17px; font-variant-numeric: tabular-nums; }
+  table.t th, table.t td { padding: 6px 12px; border: 1px solid var(--border); text-align: left; white-space: nowrap; }
+  table.t th { background: var(--side); font-weight: 700; }
+  table.t td.n { text-align: right; font-family: var(--mono); font-size: 16px; }
+  table.t th.it { color: var(--warp); } table.t th.cd { color: var(--muted); font-weight: 500; }
+  table.t tr.more td { color: var(--faint); text-align: center; border-style: dashed; }
+  table.t .hl { background: var(--warp-soft); }
+  .arrow { display: grid; place-items: center; color: var(--weft); }
+  .arrow svg { width: 50px; height: 50px; }
+  .tag { display: inline-block; padding: 1px 9px; border-radius: 4px; font-size: 15px; font-weight: 700; vertical-align: 2px; }
+  .tag.warp { background: var(--warp-soft); color: var(--warp); } .tag.weft { background: var(--weft-soft); color: var(--weft); }
+  kbd { display: inline-block; min-width: 26px; padding: 0 7px; border: 1px solid var(--border-strong); border-bottom-width: 2px; border-radius: 5px; background: var(--side);
+        font: 15px/24px var(--mono); text-align: center; color: var(--text); }
+  code { padding: 1px 7px; border-radius: 4px; background: var(--side); font: 16px var(--mono); }
+  .note { display: flex; gap: 12px; align-items: flex-start; padding: 14px 20px; border-radius: 8px; background: var(--warn-soft); font-size: 18px; line-height: 1.6; }
+  .note svg { flex: none; width: 22px; height: 22px; margin-top: 3px; color: var(--warn); }
+  .note.info { background: var(--soft); } .note.info svg { color: var(--c); }
+
+  /* 表紙・区切り */
+  .slide.cover { justify-content: center; padding: 72px 96px; }
+  .slide.cover::after { content: ""; position: absolute; inset: 0 0 0 52%; pointer-events: none;
+                        background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--warp) 26%, transparent) 0 1px, transparent 1px 22px),
+                                    repeating-linear-gradient(0deg, color-mix(in srgb, var(--weft) 26%, transparent) 0 1px, transparent 1px 22px);
+                        -webkit-mask-image: radial-gradient(ellipse 100% 100% at 100% 0, #000 0, transparent 72%); mask-image: radial-gradient(ellipse 100% 100% at 100% 0, #000 0, transparent 72%); }
+  .cover h1 { font-size: 64px; font-weight: 700; line-height: 1.15; letter-spacing: -.02em; }
+  .cover .lead { margin-top: 18px; font-size: 26px; color: var(--muted); }
+  .cover .meta { margin-top: 48px; display: flex; gap: 40px; font-size: 19px; color: var(--muted); }
+  .cover .meta b { display: block; font-size: 15px; color: var(--faint); margin-bottom: 2px; }
+  .slide.sect { justify-content: center; background: var(--soft); padding-left: 96px; }
+  .slide.sect .num { font: 700 17px var(--mono); color: var(--c); letter-spacing: .08em; }
+  .slide.sect h2 { margin-top: 14px; font-size: 64px; }
+  .slide.sect .sub { font-size: 24px; }
+  .slide.sect::after { content: ""; position: absolute; inset: 0 0 0 55%; pointer-events: none;
+                       background: repeating-linear-gradient(var(--dir, 90deg), color-mix(in srgb, var(--c) 30%, transparent) 0 1px, transparent 1px 22px);
+                       -webkit-mask-image: radial-gradient(ellipse 100% 100% at 100% 50%, #000 0, transparent 75%); mask-image: radial-gradient(ellipse 100% 100% at 100% 50%, #000 0, transparent 75%); }
+  .slide.sect[data-app=weft] { --dir: 0deg; }
+
+  /* 流れ図 */
+  .flow { display: flex; align-items: stretch; }
+  .flow .box { flex: 1; padding: 22px 24px; border-radius: 8px; }
+  .flow .box h3 { font-size: 26px; font-weight: 700; }
+  .flow .box .role { margin: 2px 0 14px; font-size: 18px; font-weight: 700; }
+  .flow .box.w { background: var(--warp-soft); --c: var(--warp); } .flow .box.w .role { color: var(--warp); }
+  .flow .box.f { background: var(--weft-soft); --c: var(--weft); } .flow .box.f .role { color: var(--weft); }
+  .flow .box.s { flex: .75; background: var(--side); border: 1.5px dashed var(--border-strong); --c: var(--muted); }
+  .flow .link { flex: none; width: 74px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 14px; color: var(--faint); text-align: center; }
+  .flow .link svg { width: 34px; height: 34px; }
+
+  /* よくある質問・キー操作 */
+  .faq { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 36px; }
+  .faq > div { padding: 14px 0; border-top: 1px solid var(--border); }
+  .faq h3 { font-size: 20px; font-weight: 700; margin-bottom: 4px; display: flex; gap: 10px; }
+  .faq h3::before { content: "Q"; flex: none; font: 700 19px var(--mono); color: var(--warp); }
+  .faq p { padding-left: 24px; font-size: 17.5px; line-height: 1.65; color: var(--muted); }
+  .keys { display: grid; grid-template-columns: auto 1fr; gap: 11px 18px; align-items: center; margin: 0; font-size: 18px; }
+  .keys dt { display: flex; gap: 4px; justify-content: flex-end; } .keys dd { margin: 0; color: var(--muted); }
+
+  /* ── 下の操作の段：前へ・次へ・番号・目次・全画面 ── */
+  #bar { position: fixed; inset: auto 0 0; height: 52px; display: flex; align-items: center; gap: 6px; padding: 0 14px; color: var(--muted); font-size: 14px; }
+  #bar button, #bar a { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; min-width: 36px; padding: 0 10px; border: 1px solid transparent;
+                        border-radius: 6px; background: transparent; color: inherit; font: inherit; text-decoration: none; cursor: pointer; }
+  #bar button:hover, #bar a:hover, #bar button[aria-expanded=true] { background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); }
+  #bar button:focus-visible, #bar a:focus-visible { outline: 2px solid var(--warp); outline-offset: 1px; }
+  #bar button:disabled { opacity: .35; cursor: default; background: transparent; }
+  #bar svg { width: 18px; height: 18px; }
+  #bar .sp { flex: 1; }
+  #count { min-width: 70px; text-align: center; font: 14px var(--mono); color: var(--text); }
+  #progress { position: fixed; left: 0; bottom: 52px; height: 2px; background: linear-gradient(90deg, var(--warp), var(--weft)); transition: width .25s; }
+  #ttl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 40vw; }
+
+  /* 目次：左から出る一覧 */
+  #toc { position: fixed; top: 12px; bottom: 64px; left: 12px; z-index: 5; width: 340px; display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 10px;
+         background: var(--slide); box-shadow: var(--shadow); }
+  #toc[hidden] { display: none; }
+  #toc h2 { padding: 16px 18px 8px; font-size: 15px; color: var(--muted); }
+  #toc ol { flex: 1; margin: 0; padding: 0 8px 10px; list-style: none; overflow-y: auto; }
+  #toc li.sec { padding: 12px 10px 4px; font-size: 12.5px; font-weight: 700; color: var(--faint); }
+  #toc a { display: flex; gap: 10px; padding: 6px 10px; border-radius: 6px; color: var(--text); text-decoration: none; font-size: 14.5px; line-height: 1.45; }
+  #toc a:hover { background: var(--hover); }
+  #toc a .n { flex: none; width: 22px; font: 12.5px/1.6 var(--mono); color: var(--faint); text-align: right; }
+  #toc a[aria-current=true] { background: var(--hover); font-weight: 700; }
+
+  @media (max-width: 640px) { #ttl, #bar .lbl { display: none; } }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+  /* 印刷（PDF にして配る）：1枚1ページで、すべてのスライドを並べる */
+  @page { size: 1280px 720px; margin: 0; }
+  @media print {
+    html, body { height: auto; overflow: visible; background: none; }
+    #bar, #toc, #progress { display: none !important; }
+    #stage { position: static; display: block; }
+    #deck { width: 1280px; height: auto; transform: none !important; }
+    .slide { position: relative; display: flex; width: 1280px; height: 720px; border-radius: 0; box-shadow: none; break-after: page;
+             -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+<!-- アイコン（同じものを何度も使うので symbol にまとめる） -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-mark" viewBox="0 0 20 20"><g fill="none" stroke-width="2.2" stroke-linecap="round"><path d="M5.5 3v14M10 3v14M14.5 3v14" stroke="var(--warp)"/><path d="M2.5 7.5h1M7.5 7.5h0M12.5 7.5h0M16.5 7.5h1M7.5 12.5h0M2.5 12.5h0M7.5 7.5h0.5M12 7.5h0.5M2.5 12.5h1M7.5 12.5h5M16.5 12.5h1" stroke="var(--weft)"/></g></symbol>
+  <symbol id="i-table" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M1.5 6h13M1.5 9.5h13M6 6v7.5"/></g></symbol>
+  <symbol id="i-layers" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M8 2 14 5 8 8 2 5Z"/><path d="m2 8 6 3 6-3M2 11l6 3 6-3"/></g></symbol>
+  <symbol id="i-search" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5l3 3"/></g></symbol>
+  <symbol id="i-browser" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M1.5 5.5h13"/></g></symbol>
+  <symbol id="i-file" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M3.5 1.75h6l3 3v9.5h-9Z"/><path d="M9.5 1.75v3h3"/></g></symbol>
+  <symbol id="i-up" viewBox="0 0 16 16"><path d="M8 10.5v-8M4.5 6 8 2.5 11.5 6M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-down" viewBox="0 0 16 16"><path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 16 16"><path d="M1.75 12.5V4a1.25 1.25 0 0 1 1.25-1.25h3l1.5 1.5H13A1.25 1.25 0 0 1 14.25 5.5v7A1.25 1.25 0 0 1 13 13.75H3A1.25 1.25 0 0 1 1.75 12.5Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 16 16"><path d="M4.5 12.5a3 3 0 0 1-.4-6 4 4 0 0 1 7.7-.9 3.2 3.2 0 0 1 .2 6.9Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2.5 18 16.5H2Z"/><path d="M10 8v3.5M10 14h0"/></g></symbol>
+  <symbol id="i-info" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="10" cy="10" r="7.5"/><path d="M10 9v4.5M10 6.5h0"/></g></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<div id="stage"><div id="deck">
+
+<!-- ═════════ はじめに ═════════ -->
+<section class="slide cover" data-app="both" data-sec="はじめに" data-title="表紙">
+  <svg width="52" height="52" style="margin-bottom:30px"><use href="#i-mark"/></svg>
+  <h1>Warp Lab / Weft Lab<br>操作マニュアル</h1>
+  <p class="lead">縦持ちデータを作り、つないで使う</p>
+  <div class="meta">
+    <div><b>Warp Lab</b>データを作る</div>
+    <div><b>Weft Lab</b>データをつないで使う</div>
+    <div><b>マニュアル</b>準備中です</div>
+  </div>
+</section>
+
+</div></div>
+
+<div id="progress"></div>
+<nav id="bar" aria-label="スライドの操作">
+  <button id="btnToc" aria-expanded="false" aria-controls="toc" title="目次（T）"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M5.5 4h8M5.5 8h8M5.5 12h8"/><path d="M2.5 4h0M2.5 8h0M2.5 12h0" stroke-width="2"/></svg><span class="lbl">目次</span></button>
+  <span id="ttl"></span>
+  <span class="sp"></span>
+  <button id="btnPrev" title="前へ（←）" aria-label="前へ"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg></button>
+  <span id="count" aria-live="polite"></span>
+  <button id="btnNext" title="次へ（→・Space）" aria-label="次へ"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 3.5 4.5 4.5L6 12.5"/></svg></button>
+  <span class="sp"></span>
+  <button id="btnFull" title="全画面（F）" aria-label="全画面"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg></button>
+  <a href="../" title="ホーム画面へ戻る"><svg viewBox="0 0 20 20"><use href="#i-mark"/></svg><span class="lbl">ホーム</span></a>
+</nav>
+<aside id="toc" hidden><h2>目次</h2><ol id="tocList"></ol></aside>
+
+<script src="help.js"></script>
+</body>
+</html>

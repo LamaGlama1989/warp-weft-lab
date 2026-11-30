@@ -1,0 +1,73 @@
+/*
+ * 色・寸法のトークン（ホーム画面・Warp Lab・Weft Lab と、共通の部品で共通）。ここだけで決め、各画面では足りないものだけ足す。
+ * ダークは「OS がダークで、ホーム画面の設定でライトを選んでいない」か「ダークを選んだ」ときに効く（shared/theme.js が <html data-theme> を付ける）。
+ * 同じ値を2か所（@media と [data-theme=dark]）に書くのは、CSS だけでは「OS に合わせる」と「選んだテーマ」を1つの規則にできないため。
+ */
+:root {
+  color-scheme: light;
+  --bg: #f1f2f4; --panel: #ffffff; --panel-2: #f8f9fa; --hover: #f0f1f3; --active: #e8e9ec;
+  --field: #eff0f3; --field-hover: #e6e8ec;           /* 書ける・選べる場所のグレーの面 */
+  --text: #1c2024; --muted: #60646c; --faint: #9a9ca5;
+  --border: #e2e3e7; --border-strong: #cdced6;
+  --accent: #3e63dd; --accent-hover: #3358d4; --accent-soft: #edf2fe; --accent-line: #c1d0ff;
+  --attr: #218358; --attr-soft: #e9f6ee; --attr-line: #b9e3c9;
+  --danger: #ce2c31; --danger-soft: #feebec; --warn: #ab6400; --warn-soft: #fff1dc;
+  --side: #f6f7f8; --sheet: #ffffff; --cell-line: #e3e5e9; --cell-hover: #c9ccd3; --row-hover: #f6f8fc;
+  --ink: #1c2024; --ink-soft: #60646c;                 /* 三線表の線と文字 */
+  --toast: #1c2024; --toast-text: #f4f4f6; --toast-act: #9eb1ff;
+  /* 条件の色：条件ごとの色相（--h）に、この明るさ・鮮やかさを掛けて作る */
+  --cl: 42%; --csat: 68%; --csoft: 95%; --cline: 82%;
+  /* アプリの色（ホーム画面の左右の面・上部バーの飾り）。--app は今の画面のアプリの色（Weft Lab は weft/app.css で --weft にする） */
+  --warp: #3e63dd; --warp-hover: #3358d4; --warp-soft: #edf2fe;
+  --weft: #0d9b8a; --weft-hover: #0b8a7b; --weft-soft: #e6f7f4;
+  --on-c: #fff;                                        /* アプリの色の上の文字 */
+  --app: var(--warp); --app-hover: var(--warp-hover);
+  /* データセットの色（Weft Lab：一覧・行の印・縦持ちの表で同じ色） */
+  --d1: #3e63dd; --d2: #d6409f; --d3: #12a594;
+  --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'%3E%3Cpath d='M2 3.5l3 3 3-3' fill='none' stroke='%2360646c' stroke-opacity='.8' stroke-width='1.5'/%3E%3C/svg%3E");
+  --radius: 4px; --bar-h: 48px;
+  --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", Meiryo, sans-serif;
+  --display: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", Meiryo, sans-serif;
+  --mono: "Cascadia Mono", Consolas, "SF Mono", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) {
+    color-scheme: dark;
+    --bg: #0f1012; --panel: #18191b; --panel-2: #1d1e21; --hover: #222326; --active: #2a2b2f;
+    --field: #232428; --field-hover: #2c2d32;
+    --text: #edeef0; --muted: #a8abb3; --faint: #6c6f78;
+    --border: #2a2c30; --border-strong: #3a3d42;
+    --accent: #5b7cf0; --accent-hover: #6f8cf3; --accent-soft: #1b2448; --accent-line: #34489a;
+    --attr: #4cc38a; --attr-soft: #13281e; --attr-line: #1f4d36;
+    --danger: #ff8b8b; --danger-soft: #3b1418; --warn: #f5c04e; --warn-soft: #2e2008;
+    --side: #131416; --sheet: #1a1b1e; --cell-line: #2b2d31; --cell-hover: #45484e; --row-hover: #20232b;
+    --ink: #edeef0; --ink-soft: #a8abb3;
+    --toast: #edeef0; --toast-text: #1c2024; --toast-act: #3e63dd;
+    --cl: 70%; --csat: 62%; --csoft: 17%; --cline: 32%;
+    --warp: #5b7cf0; --warp-hover: #6f8cf3; --warp-soft: #1b2448;
+    --weft: #27c3ad; --weft-hover: #3fd0bb; --weft-soft: #0f2c28;
+    --on-c: #0f1012;
+    --d1: #7d97f5; --d2: #ee7ec0; --d3: #4ccfbd;
+    --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'%3E%3Cpath d='M2 3.5l3 3 3-3' fill='none' stroke='%23a8abb3' stroke-opacity='.8' stroke-width='1.5'/%3E%3C/svg%3E");
+  }
+}
+/* ホーム画面の設定でダークを選んだとき（OS の設定によらない）。値は上と同じ */
+:root[data-theme=dark] {
+  color-scheme: dark;
+  --bg: #0f1012; --panel: #18191b; --panel-2: #1d1e21; --hover: #222326; --active: #2a2b2f;
+  --field: #232428; --field-hover: #2c2d32;
+  --text: #edeef0; --muted: #a8abb3; --faint: #6c6f78;
+  --border: #2a2c30; --border-strong: #3a3d42;
+  --accent: #5b7cf0; --accent-hover: #6f8cf3; --accent-soft: #1b2448; --accent-line: #34489a;
+  --attr: #4cc38a; --attr-soft: #13281e; --attr-line: #1f4d36;
+  --danger: #ff8b8b; --danger-soft: #3b1418; --warn: #f5c04e; --warn-soft: #2e2008;
+  --side: #131416; --sheet: #1a1b1e; --cell-line: #2b2d31; --cell-hover: #45484e; --row-hover: #20232b;
+  --ink: #edeef0; --ink-soft: #a8abb3;
+  --toast: #edeef0; --toast-text: #1c2024; --toast-act: #3e63dd;
+  --cl: 70%; --csat: 62%; --csoft: 17%; --cline: 32%;
+  --warp: #5b7cf0; --warp-hover: #6f8cf3; --warp-soft: #1b2448;
+  --weft: #27c3ad; --weft-hover: #3fd0bb; --weft-soft: #0f2c28;
+  --on-c: #0f1012;
+  --d1: #7d97f5; --d2: #ee7ec0; --d3: #4ccfbd;
+  --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'%3E%3Cpath d='M2 3.5l3 3 3-3' fill='none' stroke='%23a8abb3' stroke-opacity='.8' stroke-width='1.5'/%3E%3C/svg%3E");
+}

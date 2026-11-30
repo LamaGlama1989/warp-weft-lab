@@ -1,0 +1,164 @@
+/*
+ * 集計とグラフの画面の見た目（shared/stats.js・shared/graph.js の部品）。Warp Lab と Weft Lab で共通。
+ * 色・寸法の変数（--panel・--accent・--cl など）は、それぞれのアプリの :root で決める。
+ * 画面のどこに置くか（サイドバーの幅・表示の切り替え）は、それぞれのアプリの CSS で決める。
+ */
+  /* 条件の色（.cc）・切り替え（.seg）・×（button.xdel）・＋（button.add）・.none は ../shared/ui/base.css */
+  /* 集計の中の縦持ちの表（元データ・縦に並べた結果）。アプリの縦持ちの表（table.long）とは別にする */
+  table.st-t { border-collapse: separate; border-spacing: 0; font-size: 12.5px; }
+  table.st-t th, table.st-t td { border-bottom: 1px solid var(--border); padding: 5px 12px; white-space: nowrap; text-align: left; }
+  table.st-t th { background: var(--panel-2); font-weight: 600; font-size: 11.5px; color: var(--muted); }
+  table.st-t th.k-attr { color: var(--attr); } table.st-t th.k-item { color: var(--accent); } table.st-t th.cc { color: var(--cc); }
+  table.st-t tbody tr:hover td { background: var(--row-hover); }
+  table.st-t td.num { text-align: right; font-variant-numeric: tabular-nums; font-family: var(--mono); font-size: 12px; }
+
+  /* ---- 集計：サイドバー（集計の設定）＋ メイン（結果） ---- */
+  .statview { flex-direction: column; min-width: 0; min-height: 0; background: var(--sheet); }
+  .st-glabel { font-size: 11px; font-weight: 600; color: var(--faint); margin: 8px 0 2px; letter-spacing: .04em; }
+  .st-gcol { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 6px; border-radius: 3px; cursor: pointer; }
+  .st-gcol:hover { background: var(--panel-2); }
+  .st-gcol input { width: 15px; height: 15px; }
+  .st-gcol .nm { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .st-gcol .nm.attr { color: var(--attr); }
+  .st-gcol .nm.cond { color: var(--cc); }
+  .st-gcol .nm.item { color: var(--accent); }
+  .st-gcol .vals { margin-left: auto; font-size: 11.5px; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 55%; }
+  .st-gcol.lock { cursor: default; }
+  .st-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .st-chips button { height: 28px; padding: 0 10px; border: none; border-radius: 3px; background: var(--field); color: var(--muted); font-weight: 400; }
+  .st-chips button:hover:not(:disabled) { background: var(--field-hover); color: var(--text); }
+  .st-chips button.on, .st-chips button.on:hover:not(:disabled) { background: var(--panel); color: var(--text); font-weight: 600; box-shadow: 0 0 0 1px var(--border-strong); }
+  .st-chips button.on::before { content: "✓"; color: var(--accent); font-size: 11px; }
+  .st-frow { display: flex; align-items: center; gap: 6px; min-height: 36px; }
+  .st-frow .lab { width: 48px; flex: none; font-size: 12px; color: var(--muted); }
+  .st-frow .seg { flex: 1; }
+  .st-frow .eq { color: var(--faint); }
+  .st-sel { flex: 1; min-width: 0; height: 28px; padding: 0 6px; border: none; border-radius: 3px; background: var(--field); font: inherit; font-size: 12.5px; color: var(--text); }
+  .st-sel:hover { background: var(--field-hover); }
+  .st-sel:focus { outline: none; background: var(--panel); box-shadow: 0 0 0 2px var(--accent); }
+  /* メイン */
+  .st-bar { flex: none; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 16px; background: var(--side); border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  .st-bar .lab { font-size: 12px; color: var(--muted); }
+  .st-bar .seg { width: 260px; }
+  .st-bar .spacer { flex: 1; }
+  .st-scroll { flex: 1; overflow: auto; min-height: 0; padding: 14px 20px 32px; }
+  /* 処理の流れ：縦持ちデータ → 絞り込み → グループ分け → 要約。1行の細い帯。各段階を押すと、その時点のデータを出す */
+  .st-flow { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin: 0 0 14px; font-size: 12px; color: var(--muted); }
+  .st-flow button { height: 26px; padding: 0 9px; border: none; border-radius: 3px; background: var(--field); color: var(--muted); font-weight: 400; font-size: 12px; gap: 5px; }
+  .st-flow button:hover:not(:disabled) { background: var(--field-hover); }
+  .st-flow button b { font-size: 13px; color: var(--text); font-variant-numeric: tabular-nums; }
+  .st-flow button.on, .st-flow button.on:hover:not(:disabled) { background: var(--accent-soft); color: var(--accent); }
+  .st-flow button.on b { color: var(--accent); }
+  .st-flow .arrow { color: var(--faint); }
+  .st-h { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 10px; margin: 0 0 6px; }
+  .st-h button.small + button.small { margin-left: -4px; }
+  .st-h h3 { font-size: 13px; margin: 0; white-space: nowrap; }
+  .st-h .note { font-size: 11.5px; color: var(--faint); }
+  .st-h .spacer { flex: 1; }
+  .st-empty { padding: 40px 16px; text-align: center; color: var(--muted); line-height: 1.8; }
+  .st-warn { margin: 10px 0 0; font-size: 12px; color: var(--warn); }
+  .st-tw { overflow-x: auto; }
+  /* 結果（縦に並べる）と元データ：縦持ちの表 */
+  table.st-t { min-width: 0; }
+  /* 結果の表（横に並べる・縦に並べる）は横幅いっぱいに広げる。入りきらないときは横にスクロール */
+  table.st-res, table.st-wide { width: 100%; }
+  table.st-t th { position: static; }
+  table.st-t th.st { text-align: right; color: var(--text); }
+  table.st-t th.st.g { color: var(--muted); }
+  table.st-t td.zero { color: var(--faint); }
+  table.st-t td.todo { color: var(--warn); font-weight: 600; }
+  table.st-t td.na { color: var(--faint); font-style: italic; font-weight: 600; }
+  table.st-t td.key { font-weight: 600; }
+  table.st-res tbody tr[data-g] { cursor: pointer; }
+  table.st-res tbody tr.sel td { background: var(--accent-soft); }
+  table.st-res tbody tr.sel td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+  table.st-t td .car { display: inline-block; width: 12px; color: var(--faint); font-size: 10px; }
+  table.st-t tr.sel td .car { color: var(--accent); }
+  tr.st-exp > td { padding: 0 0 12px !important; border-bottom: 1px solid var(--border); white-space: normal; text-align: left !important; height: auto !important; }
+  table.st-t tbody tr.st-exp:hover td { background: transparent; }
+  /* 詳細（横・縦・グラフで共通）：要約の1行と元データ。説明の文は置かない */
+  .st-detail { position: relative; padding: 10px 12px 12px; border-radius: 0 0 4px 4px; background: var(--panel-2); border: 1px solid var(--border); border-left: 3px solid var(--accent); font-size: 13px; color: var(--text); }
+  .st-detail > button.link { position: absolute; top: 4px; right: 6px; height: 24px; font-size: 12px; }
+  .st-dh { display: flex; align-items: baseline; gap: 10px; margin: 0 0 4px; font-size: 12.5px; }
+  .st-dh span { font-size: 11.5px; color: var(--faint); font-weight: 400; }
+  .st-detail .st-tw + .st-dh { margin-top: 12px; }
+  .st-detail table.st-t th { background: var(--panel); padding: 5px 12px; }
+  .st-detail table.st-t td { padding: 5px 12px; }
+  .st-detail table.st-t td.same { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .st-detail table.st-t tr.out td { color: var(--faint); }
+  .st-detail table.st-t tr.out td.same { color: color-mix(in srgb, var(--accent) 55%, transparent); }
+  .st-detail table.st-t tbody tr:hover td { background: transparent; }
+  .st-detail table.st-t tbody tr:hover td.same { background: var(--accent-soft); }
+  .st-detail table.st-t tbody tr.sel td { background: var(--accent-soft); }
+  .st-detail table.st-t tbody tr.sel td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+  /* 結果（横に並べる）：三線表。値は押せる */
+  table.st-wide { border-collapse: separate; border-spacing: 0; color: var(--ink); font-size: 13.5px; font-variant-numeric: tabular-nums; }
+  table.st-wide th, table.st-wide td { padding: 0; }
+  table.st-wide thead th { font-weight: 600; padding: 5px 14px 4px; text-align: center; vertical-align: bottom; white-space: nowrap; position: relative; }
+  table.st-wide thead tr:first-child th { padding-top: 16px; background: linear-gradient(var(--ink), var(--ink)) 0 8px / 100% 2px no-repeat; }
+  table.st-wide thead th.k { text-align: left; }
+  table.st-wide thead th.span::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: 0; border-bottom: 1px solid var(--ink-soft); }
+  table.st-wide thead th.hb { border-bottom: 1px solid var(--ink); }
+  table.st-wide > tbody > tr > td { height: 32px; padding: 0 14px; white-space: nowrap; text-align: right; }
+  table.st-wide > tbody > tr > td.a { text-align: left; }
+  /* 値のセルの角は丸めない（丸めると罫線の両端が欠けて途切れて見え、選んだときの塗りの形も行によって変わる） */
+  table.st-wide > tbody > tr.lastrow > td, table.st-wide > tbody > tr.lastrow + tr.st-exp > td { border-bottom: 2px solid var(--ink); }
+  table.st-wide > tbody > tr.lastrow.has-exp > td { border-bottom: none; }
+  table.st-wide > tbody > tr.lastrow + tr.st-exp > td { border-bottom: 2px solid var(--ink); }
+  table.st-wide td.v { cursor: pointer; }
+  table.st-wide td.v:hover { background: var(--panel-2); color: var(--accent); }
+  table.st-wide td.v.todo { color: var(--warn); }
+  table.st-wide td.selcell, table.st-wide td.selcell:hover { background: var(--accent-soft); color: var(--accent); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); }
+  table.st-wide tr.st-exp > td { padding-top: 2px !important; }
+  table.st-wide thead th.sth { font-size: 12px; padding: 4px 10px 3px; text-align: center; color: var(--muted); }
+  table.st-wide thead th.sth.g { color: var(--faint); font-weight: 400; }
+  table.st-wide > tbody > tr > td.s-na, table.st-wide > tbody > tr > td.s-todo { color: var(--faint); }
+  table.st-wide > tbody > tr > td.v.s-todo.todo { color: var(--warn); font-weight: 600; }
+  .st-tnote { font-size: 11.5px; color: var(--muted); margin-top: 8px; }
+  /* グラフ：個々の値の点（点1つ = 縦持ちの1行）と、平均（中央値）・誤差棒 */
+  .st-legend { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 16px; margin: 2px 0 8px; font-size: 12px; }
+  .st-legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .st-legend i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
+  .st-legend .note { margin-left: auto; color: var(--faint); font-size: 11.5px; }
+  .st-charts { display: flex; flex-wrap: wrap; gap: 14px 28px; }
+  .st-facet { flex: 1 1 340px; max-width: 560px; min-width: 0; }
+  .st-facet .fh { font-weight: 600; font-size: 12.5px; margin-bottom: 2px; }
+  svg.st-chart { width: 100%; height: auto; display: block; font-family: var(--font); overflow: visible; }
+  svg.st-chart .grid { stroke: var(--border); }
+  svg.st-chart .axis { stroke: var(--ink); }
+  svg.st-chart .tick { font-size: 11px; fill: var(--faint); font-variant-numeric: tabular-nums; }
+  svg.st-chart .cat { font-size: 12.5px; fill: var(--text); font-weight: 600; }
+  svg.st-chart .ylab { font-size: 11.5px; fill: var(--muted); }
+  svg.st-chart .nlab { font-size: 10.5px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+  svg.st-chart .nlab.sub { fill: var(--faint); }
+  svg.st-chart .nlab.todo { fill: var(--warn); font-weight: 600; }
+  svg.st-chart .hl { fill: var(--accent-soft); }
+  svg.st-chart .bar line { stroke: var(--c); stroke-width: 1.5; }
+  svg.st-chart .bar .ctr { stroke-width: 3.5; }
+  svg.st-chart .hit { fill: transparent; cursor: pointer; }
+  svg.st-chart .hit:hover + .bar .ctr, svg.st-chart .bar:hover .ctr { stroke-width: 5; }
+  svg.st-chart .pt { fill: var(--c); fill-opacity: .85; stroke: var(--panel); stroke-width: 1; }
+  .st-gdetail { margin-top: 14px; }
+  .st-gdetail .st-detail { border-radius: 4px; }
+  @media (max-width: 760px) {
+    .st-bar { padding: 6px 12px; }
+    .st-bar .seg { width: 100%; }
+    .st-scroll { padding: 12px 12px 24px; }
+    svg.st-chart .tick, svg.st-chart .nlab { font-size: 13px; }
+    svg.st-chart .cat { font-size: 14px; }
+  }
+
+  /* ---- グラフの画面：Graphic Walker ---- */
+  .gwview { flex-direction: column; min-width: 0; min-height: 0; background: var(--sheet); }
+  .gwview .st-bar .seg { width: 300px; }
+  .gw-note { font-size: 12px; color: var(--faint); }
+  .gw-mount { flex: 1; min-height: 0; position: relative; }
+  .gw-mount > div { position: absolute; inset: 0; }
+  .gw-msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 10px;
+            color: var(--muted); font-size: 13px; text-align: center; padding: 20px; }
+  /* グラフに重ねて出る説明（Graphic Walker が body 直下に作る） */
+  #vg-tooltip-element { background: var(--panel); color: var(--text); border: 1px solid var(--border-strong); font-size: 12px; }
+  @media (max-width: 760px) {
+    .gwview .st-bar .seg { width: 100%; }
+    .gw-note { display: none; }
+  }

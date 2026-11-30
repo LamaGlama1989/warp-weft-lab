@@ -1,0 +1,152 @@
+/*
+ * Warp Lab・Weft Lab で共通の見た目（tokens.css の次、各アプリの app.css の前に読む）。
+ * 見た目のルール：グレーの面は書ける・選べる ／ 青い文字は押せる ／ それ以外はただの文字
+ * 画面の骨組み（body の段・main の列の幅）は各アプリで決める。
+ */
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { margin: 0; font-family: var(--font); font-size: 13px; line-height: 1.45; color: var(--text); background: var(--bg); -webkit-font-smoothing: antialiased; }
+::selection { background: var(--accent-line); }
+
+/* ---- ボタン ---- */
+button, .btn { font: inherit; font-size: 12.5px; font-weight: 500; height: 28px; padding: 0 10px; display: inline-flex;
+               align-items: center; gap: 6px; border: 1px solid var(--border-strong); border-radius: var(--radius);
+               background: var(--panel); color: var(--text); cursor: pointer; white-space: nowrap;
+               transition: background .12s, border-color .12s, color .12s; }
+button:hover:not(:disabled), .btn:hover { background: var(--hover); }
+button:active:not(:disabled) { background: var(--active); }
+button:focus-visible, .btn:focus-within { outline: 2px solid var(--accent-line); outline-offset: 1px; }
+button:disabled { opacity: .4; cursor: default; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button.primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+button.ghost, .btn.ghost { border-color: transparent; background: transparent; color: var(--muted); }
+button.ghost:hover:not(:disabled), .btn.ghost:hover { color: var(--text); background: var(--hover); }
+button.link { height: 22px; padding: 0 4px; border: none; background: none; color: var(--accent); }
+button.link:hover:not(:disabled) { text-decoration: underline; background: none; }
+button.icon { width: 28px; padding: 0; justify-content: center; }
+button.small { height: 22px; padding: 0 7px; font-size: 11.5px; }
+button svg { width: 15px; height: 15px; flex: none; }
+/* 消す（×）と、足す（＋ 青い文字） */
+button.xdel { flex: none; width: 24px; height: 24px; padding: 0; justify-content: center; border: none; border-radius: 3px; background: transparent;
+              color: var(--faint); font-size: 14px; }
+button.xdel:hover:not(:disabled) { color: var(--danger); background: var(--danger-soft); }
+button.add { height: 36px; padding: 0 8px; border: none; border-radius: 3px; background: transparent; color: var(--accent); font-size: 13px; }
+button.add:hover:not(:disabled) { background: var(--accent-soft); }
+button.add b { font-size: 15px; font-weight: 500; }
+
+/* ---- 入力欄：枠のないグレーの面。フォーカスで白くして青い枠 ---- */
+input[type=text], select { font: inherit; height: 28px; padding: 0 8px; border: 1px solid transparent; border-radius: var(--radius);
+                           background: var(--field); color: var(--text); min-width: 0; }
+input[type=text]:hover, select:hover { background: var(--field-hover); }
+input[type=text]:focus, select:focus { outline: none; background: var(--panel); border-color: var(--accent); }
+input::placeholder { color: var(--faint); }
+input[type=checkbox] { accent-color: var(--accent); margin: 0; }
+label.check { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); cursor: pointer; user-select: none; }
+label.check:hover { color: var(--text); }
+kbd { font: 10.5px var(--mono); border: 1px solid var(--border-strong); border-bottom-width: 2px; border-radius: 4px;
+      padding: 0 4px; background: var(--panel); color: var(--text); }
+
+/* ---- 2択・3択の切り替え：グレーの面。選んでいる側を白く浮かせる ---- */
+.seg, .modeseg { display: flex; gap: 2px; padding: 2px; border-radius: 4px; background: var(--field); }
+.seg button, .modeseg button { height: auto; border: none; border-radius: 3px; background: transparent; color: var(--muted); }
+.seg button:hover:not(:disabled), .modeseg button:hover:not(:disabled) { background: transparent; color: var(--text); }
+.seg button.on, .seg button.on:hover:not(:disabled), .modeseg button.on, .modeseg button.on:hover:not(:disabled) {
+  background: var(--panel); color: var(--text); font-weight: 600; box-shadow: 0 0 0 1px var(--border); }
+.seg button { flex: 1; height: 26px; padding: 0 4px; justify-content: center; font-size: 12px; font-weight: 500; }
+.seg button.on { font-weight: 500; }
+.modeseg { flex: none; height: 30px; }
+.modeseg button { padding: 0 12px; }
+.modeseg svg { width: 14px; height: 14px; }
+
+/* ---- 上部バー：左｜中央｜右。左右を同じ幅にして、画面の切り替えをいつも真ん中に置く。上端にアプリの色の線（ホーム画面と同じ飾り） ---- */
+header.app { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px; padding: 0 12px; min-width: 0;
+             background: linear-gradient(var(--app), var(--app)) top / 100% 3px no-repeat, var(--side); border-bottom: 1px solid var(--border); }
+header.app .hl { display: flex; align-items: center; gap: 6px; min-width: 0; }
+header.app .hr { display: flex; justify-content: flex-end; align-items: center; gap: 4px; }
+header.app .hr > * { flex: none; }
+.vsep { width: 1px; height: 20px; background: var(--border); margin: 0 6px; flex: none; }
+/* パンくず：アプリの印＋名前＋「›」。押すとホーム画面へ。狭い画面では名前を消す */
+.crumb { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 2px 0 6px; border-radius: 4px;
+         color: var(--text); font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.crumb:hover { background: var(--hover); }
+.crumb:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 1px; }
+.crumb .mk { width: 16px; height: 16px; color: var(--app); }
+.crumb .sep { width: 14px; height: 14px; margin-left: 2px; color: var(--faint); }
+/* サイドバーの開閉：目立たせはしないが、押しやすい大きさにする */
+#btnSidebar { width: 34px; height: 34px; margin-left: -4px; }
+#btnSidebar svg { width: 18px; height: 18px; }
+body:not(.side-closed) #btnSidebar { color: var(--text); }
+/* 画面の切り替えはアプリの主な操作なので、ほかのボタンより一回り大きくする */
+header.app .modeseg { height: 38px; padding: 3px; border-radius: 6px; }
+header.app .modeseg button { padding: 0 18px; font-size: 13.5px; border-radius: 4px; }
+header.app .modeseg svg { width: 15px; height: 15px; }
+/* 保存の様子（点＋文字） */
+.savestate { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--faint); white-space: nowrap; cursor: default; }
+.savestate::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--attr); }
+.savestate.error { color: var(--danger); }
+.savestate.error::before { background: var(--danger); }
+/* 「新しく作る」「読み込む」のメニュー */
+.hmenu { position: relative; }
+.hmenu > button .chev { width: 12px; height: 12px; margin-left: -2px; opacity: .7; }
+/* ウィンドウが狭いと、パンくずの名前と、メニューのボタンの文字を消す（説明はマウスを乗せたときの文） */
+@media (max-width: 1100px) { .crumb .lbl, header.app .hmenu .lbl { display: none; } }
+
+/* ---- 画面の中の切り替えの段（Warp Lab の入力の方法・Weft Lab のデータの画面）。段を一段暗くし、選んでいるタブだけ下の画面と同じ色でつなげる ---- */
+.tabbar { display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px; min-width: 0; background: var(--bg); border-bottom: 1px solid var(--border); }
+.tabbar .spacer { flex: 1; }
+.ptabs { display: flex; align-self: stretch; align-items: flex-end; padding-top: 6px; }
+.ptabs button { position: relative; gap: 6px; height: 100%; padding: 0 16px; margin-bottom: -1px; border: none; border-radius: 8px 8px 0 0;
+                background: transparent; color: var(--muted); }
+.ptabs button:hover:not(:disabled) { background: var(--active); color: var(--text); }
+.ptabs button.on, .ptabs button.on:hover:not(:disabled) { z-index: 1; background: var(--panel); color: var(--text); font-weight: 600; }
+/* 選んでいるタブの裾：両下の角を内側に丸めて、下の画面へなめらかにつなぐ */
+.ptabs button.on::before, .ptabs button.on::after { content: ""; display: block; position: absolute; bottom: 0; width: 8px; height: 8px; }
+.ptabs button.on::before { left: -8px; background: radial-gradient(circle at 0 0, transparent 7.5px, var(--panel) 8px); }
+.ptabs button.on::after { right: -8px; background: radial-gradient(circle at 100% 0, transparent 7.5px, var(--panel) 8px); }
+
+/* ---- 上部バーのメニュー（「新しく作る」「読み込む」の下に開く） ---- */
+.hpop { position: absolute; right: 0; top: calc(100% + 4px); z-index: 45; min-width: 220px; padding: 4px; display: flex; flex-direction: column;
+        border: 1px solid var(--border-strong); border-radius: 6px; background: var(--panel); box-shadow: 0 8px 24px rgba(16, 24, 40, .14); }
+.hpop button, .hpop .btn { justify-content: flex-start; width: 100%; height: 32px; border-color: transparent; background: transparent; }
+.hpop button:hover:not(:disabled), .hpop .btn:hover { background: var(--hover); }
+.hpop .mhead { padding: 6px 10px 2px; font-size: 11.5px; color: var(--faint); }
+.hpop hr { width: 100%; margin: 4px 0; border: none; border-top: 1px solid var(--border); }
+.hpop .soon { margin-left: auto; font-size: 11px; font-weight: 400; color: var(--faint); }
+
+/* ---- サイドバー ---- */
+aside { background: var(--panel); border-right: 1px solid var(--border); overflow-y: auto; overflow-x: hidden; }
+body.side-closed main { grid-template-columns: minmax(0, 1fr); }
+body.side-closed aside { display: none; }
+.section { padding: 16px 16px 18px; border-bottom: 1px solid var(--border); }
+.section h2 { font-size: 14px; font-weight: 700; margin: 0 0 2px; color: var(--text); display: flex; align-items: center; gap: 6px; min-height: 22px; }
+.section h2 .count { margin-left: auto; font-size: 12px; font-weight: 500; color: var(--faint); }
+.lead { font-size: 11.5px; color: var(--faint); margin: 0 0 12px; line-height: 1.6; }
+.hint { font-size: 12px; color: var(--muted); margin: 6px 0 0; line-height: 1.7; }
+.none { font-size: 12px; color: var(--faint); padding: 8px 11px; }
+
+/* ---- 条件の色：条件ごとの色相（--h）から作る ---- */
+.cc { --cc: hsl(var(--h) var(--csat) var(--cl)); --ccs: hsl(var(--h) 85% var(--csoft)); --ccl: hsl(var(--h) 60% var(--cline)); }
+
+/* ---- 通知（shared/ui/dom.js の toast）。改行はそのまま出す。ボタン付きのときだけ押せる ---- */
+.toast { position: fixed; bottom: 20px; left: 50%; z-index: 80; transform: translate(-50%, 8px); max-width: min(640px, calc(100vw - 32px));
+         display: flex; align-items: center; gap: 14px; padding: 9px 14px; border-radius: 8px; background: var(--toast); color: var(--toast-text);
+         font-size: 12.5px; line-height: 1.6; white-space: pre-line; box-shadow: 0 8px 24px rgba(0, 0, 0, .2);
+         opacity: 0; transition: opacity .18s, transform .18s; pointer-events: none; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.toast.show.has-act { pointer-events: auto; }
+.toast button { flex: none; height: auto; padding: 0; border: none; background: none; color: var(--toast-act); font-weight: 600; }
+.toast button:hover:not(:disabled) { background: none; text-decoration: underline; }
+
+/* ---- 保管庫のフォルダを選ぶ画面（shared/ui/storepick.js） ---- */
+dialog.sp { width: min(560px, calc(100vw - 32px)); padding: 20px 22px 18px; border: 1px solid var(--border-strong); border-radius: 8px;
+            background: var(--panel); color: var(--text); box-shadow: 0 16px 48px rgba(16, 24, 40, .22); }
+dialog.sp::backdrop { background: rgba(15, 16, 18, .42); }
+dialog.sp h2 { margin: 0 0 8px; font-size: 16px; }
+dialog.sp .sp-lead { margin: 0 0 8px; font-size: 12.5px; line-height: 1.7; color: var(--muted); }
+dialog.sp .sp-where { margin: 0 0 12px; padding-left: 18px; font-size: 12.5px; line-height: 1.8; }
+dialog.sp code { font: 12px var(--mono); }
+dialog.sp .sp-msg { margin: 0 0 12px; padding: 8px 10px; border-radius: 4px; font-size: 12.5px; line-height: 1.6; background: var(--accent-soft); color: var(--accent); }
+dialog.sp .sp-msg.warn { background: var(--warn-soft); color: var(--warn); }
+dialog.sp .sp-foot { display: flex; align-items: center; gap: 8px; }
+dialog.sp .sp-gap { flex: 1; }

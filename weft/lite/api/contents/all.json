@@ -1,0 +1,43 @@
+{
+  "content": [
+    {
+      "content": null,
+      "created": "2026-11-28T15:24:33.182119Z",
+      "format": null,
+      "hash": null,
+      "hash_algorithm": null,
+      "last_modified": "2026-11-28T15:24:33.192929Z",
+      "mimetype": null,
+      "name": "fonts",
+      "path": "fonts",
+      "size": null,
+      "type": "directory",
+      "writable": true
+    },
+    {
+      "content": null,
+      "created": "2026-11-28T15:24:33.193931Z",
+      "format": null,
+      "hash": null,
+      "hash_algorithm": null,
+      "last_modified": "2026-11-28T15:13:23.422483Z",
+      "mimetype": "text/x-python",
+      "name": "weft.py",
+      "path": "weft.py",
+      "size": 10888,
+      "type": "file",
+      "writable": true
+    }
+  ],
+  "created": "2026-11-28T15:24:33.181300Z",
+  "format": "json",
+  "hash": null,
+  "hash_algorithm": null,
+  "last_modified": "2026-11-28T15:24:33.193931Z",
+  "mimetype": null,
+  "name": "",
+  "path": "",
+  "size": null,
+  "type": "directory",
+  "writable": true
+}

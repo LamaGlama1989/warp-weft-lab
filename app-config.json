@@ -1,0 +1,4 @@
+{
+ "note": "保管庫の作り（API.md「段階ごとの構成」）。folder：同期フォルダ（開発の dev-store・ユーザーテストの SharePoint のフォルダ）、webapi：本番の Web API（Azure。まだない）",
+ "store": "folder"
+}

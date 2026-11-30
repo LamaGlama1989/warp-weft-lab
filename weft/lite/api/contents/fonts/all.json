@@ -1,0 +1,43 @@
+{
+  "content": [
+    {
+      "content": null,
+      "created": "2026-11-28T15:24:33.182287Z",
+      "format": null,
+      "hash": null,
+      "hash_algorithm": null,
+      "last_modified": "2026-11-28T15:08:25.296186Z",
+      "mimetype": "font/otf",
+      "name": "NotoSansJP-Regular.otf",
+      "path": "fonts/NotoSansJP-Regular.otf",
+      "size": 4533028,
+      "type": "file",
+      "writable": true
+    },
+    {
+      "content": null,
+      "created": "2026-11-28T15:24:33.192929Z",
+      "format": null,
+      "hash": null,
+      "hash_algorithm": null,
+      "last_modified": "2026-11-28T15:08:25.347148Z",
+      "mimetype": "text/plain",
+      "name": "OFL.txt",
+      "path": "fonts/OFL.txt",
+      "size": 4301,
+      "type": "file",
+      "writable": true
+    }
+  ],
+  "created": "2026-11-28T15:24:33.182119Z",
+  "format": "json",
+  "hash": null,
+  "hash_algorithm": null,
+  "last_modified": "2026-11-28T15:24:33.192929Z",
+  "mimetype": null,
+  "name": "fonts",
+  "path": "fonts",
+  "size": null,
+  "type": "directory",
+  "writable": true
+}

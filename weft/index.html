@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<!-- Content Security Policy（API.md「5. セキュリティ」）：スクリプトと通信の先を自分のサイトだけにする。変えるときは、ほかのページと tools/lite-csp.mjs もそろえる。
+     このページだけ 'unsafe-eval' を許す：グラフ（Graphic Walker の中の vega）が、グラフの式を Function で組み立てるため（ページの中のスクリプトは許さないので、データに仕込んだ HTML からは動かない） -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weft Lab｜縦持ちデータをつないで使う</title>
+<meta name="description" content="Weft Lab：Warp Lab で作った縦持ちデータを集めてつなぎ、集計・グラフ・ノートブックで使う">
+<script src="../shared/theme.js"></script>
+<link rel="stylesheet" href="../shared/ui/tokens.css">
+<link rel="stylesheet" href="../shared/ui/base.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="../shared/stats.css">
+<link rel="stylesheet" href="../shared/finder.css">
+</head>
+<body>
+
+<header class="app">
+  <div class="hl">
+    <button id="btnSidebar" class="ghost icon" title="サイドバーを開閉" aria-label="サイドバーを開閉"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.75" y="2.75" width="12.5" height="10.5" rx="2"/><path d="M6 2.75v10.5"/><path d="M3.5 5.5h1M3.5 7.5h1" stroke-linecap="round"/></svg></button>
+    <!-- パンくず：ホーム画面と同じ印（色だけアプリの色）と名前。押すとホーム画面へ戻る（サイドバーの開閉は左端のまま） -->
+    <a class="crumb" href="../" title="ホーム画面へ戻る（Warp Lab と Weft Lab を選ぶ画面）。作業はこのブラウザに自動保存されているので消えません"><svg class="mk" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5.5 3v14M10 3v14M14.5 3v14"/><path d="M2.5 7.5h1M7.5 7.5h0M12.5 7.5h0M16.5 7.5h1M7.5 12.5h0M2.5 12.5h0"/><path d="M7.5 7.5h0.5M12 7.5h0.5M2.5 12.5h1M7.5 12.5h5M16.5 12.5h1"/></svg><span class="lbl">Weft</span><svg class="sep" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 3.5 4.5 4.5L6 12.5"/></svg></a>
+    <input id="title" type="text" placeholder="作業の名前（無題）" aria-label="作業の名前">
+  </div>
+  <div class="modeseg" role="tablist" aria-label="画面の切り替え">
+    <button role="tab" data-mode="data" title="データセットを読み込み、名前と型をそろえてつなぐ"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M8 2 14 5 8 8 2 5Z"/><path d="m2 8 6 3 6-3M2 11l6 3 6-3"/></svg>データ <span class="badge" id="modeBadge" hidden></span></button>
+    <button role="tab" data-mode="stats" title="つないだデータを集計する（平均・SD など）"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2.5 13.5h11"/><path d="M4.5 11V7.5M8 11V4M11.5 11V6"/></svg>集計</button>
+    <button role="tab" data-mode="graph" title="つないだデータを Graphic Walker で、列をドラッグして自由にグラフにする"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2.5 2.5v11h11"/><circle cx="6" cy="9.5" r="1"/><circle cx="9" cy="6.5" r="1"/><circle cx="12" cy="4.5" r="1"/><circle cx="10.5" cy="9" r="1"/></svg>グラフ</button>
+    <button role="tab" data-mode="nb" title="つないだデータを、ブラウザの中で動く Jupyter（JupyterLite）のノートブックで解析する"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="1.75" width="10.5" height="12.5" rx="1.5"/><path d="M1.75 4.5h2.5M1.75 8h2.5M1.75 11.5h2.5M6.5 5.5h4.5M6.5 8.5h3"/></svg>ノートブック</button>
+  </div>
+  <div class="hr">
+    <span class="savestate" id="saveState" title="今開いている作業（データセット・そろえ方など）をこのブラウザに自動保存しています。ファイルとして残すときは「保存」を使ってください"></span>
+    <div class="hmenu">
+      <button data-menu="newMenu" class="ghost" aria-haspopup="menu" aria-controls="newMenu" title="空の作業か、Weft ファイルのつなぎ方から新しく始める"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg><span class="lbl">新しく作る</span><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 6.5 3.5 3.5 3.5-3.5"/></svg></button>
+      <div class="hpop" id="newMenu" role="menu" hidden>
+        <button id="btnNew" role="menuitem" title="データセットのない、空の作業から始める">空の作業から</button>
+        <label class="btn" role="menuitem" title="選んだデータセットとそろえ方だけ使い、集計・グラフ・ノートブックは空にして始める">Weft ファイル (.weft) から…<span class="soon">つなぎ方だけ使う</span><input type="file" id="fileRecipe" accept=".weft" hidden></label>
+      </div>
+    </div>
+    <div class="hmenu">
+      <button data-menu="openMenu" class="ghost" aria-haspopup="menu" aria-controls="openMenu" title="Weft ファイルを開くか、データセットを加える"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.75 12.5V4a1.25 1.25 0 0 1 1.25-1.25h3l1.5 1.5H13A1.25 1.25 0 0 1 14.25 5.5v7A1.25 1.25 0 0 1 13 13.75H3A1.25 1.25 0 0 1 1.75 12.5Z"/></svg><span class="lbl">読み込む</span><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 6.5 3.5 3.5 3.5-3.5"/></svg></button>
+      <div class="hpop" id="openMenu" role="menu" hidden>
+        <label class="btn" role="menuitem" title="保存した Weft ファイルを開いて、続きから作業する">Weft ファイル (.weft) から…<input type="file" id="fileWeft" accept=".weft" hidden></label>
+        <hr>
+        <div class="mhead">データセットを加える</div>
+        <button role="menuitem" id="btnServer" data-server title="サーバーにアップロードされたデータを、データの情報（名前・プロジェクト・タグ・項目・条件の値など）で探して加える（複数選べる）">サーバーから…</button>
+        <hr>
+        <button id="btnStore" role="menuitem" title="組織の設定・外部の DB・データを読む保管庫のフォルダを選び直す">保管庫のフォルダ…<span class="soon" id="storeName"></span></button>
+      </div>
+    </div>
+    <button class="primary" id="btnSave" title="データセット・そろえ方などを Weft ファイル（.weft）として保存"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/></svg>保存</button>
+  </div>
+</header>
+
+<main>
+  <aside id="side">
+    <div class="section">
+      <h2>データセット <span class="count" id="dsCount"></span></h2>
+      <p class="lead">つなぐデータ。チェックを外すと、残したまま使わない。上から順に縦に積む（ドラッグで並べ替え）。</p>
+      <div id="dsList"></div>
+      <div class="addrow">
+        <button class="small" id="btnServer2" data-server title="サーバーにアップロードされたデータを探して加える（複数選べる）">＋ サーバーから</button>
+      </div>
+    </div>
+    <div class="section">
+      <h2>つないだ結果</h2>
+      <dl class="sumgrid" id="summary"></dl>
+      <p class="note">元のデータは書き換えない。そろえ方は Weft ファイルに残る。</p>
+    </div>
+  </aside>
+
+  <!-- 集計の画面のサイドバー：まとめる列・統計量・図・絞り込み（中身は ../shared/stats.js が描く） -->
+  <aside id="statSide">
+    <div class="section"><h2>まとめる列<span class="count" id="stGroupCount"></span></h2>
+      <p class="lead">印を付けた列の値が同じ行どうしを、1つのグループにまとめて計算します。印を外した列は、まとめて計算します。「データセット」も列の1つです。</p>
+      <div id="stGroup"></div></div>
+    <div class="section"><h2>統計量</h2>
+      <p class="lead">数値の項目について計算します。数値でない項目は、値ごとの件数（度数）だけを出します。NA と未入力は計算から外します。項目は「項目と単位」の組でまとめます。</p>
+      <div class="st-chips" id="stStats"></div></div>
+    <div class="section" id="stGraphSec" hidden><h2>図</h2>
+      <p class="lead">まとめる列を、横軸・色に割り当てます。項目ごと（残りの列があればさらに分けて）に別の図にします。</p>
+      <div id="stGraph"></div></div>
+    <div class="section"><h2>絞り込み</h2>
+      <p class="lead">一部の行だけで計算します（例: 処理 = 遮光）。複数あるときは、すべてに当てはまる行です。</p>
+      <div id="stFilter"></div></div>
+  </aside>
+
+  <section class="pane">
+    <div class="screen on" id="s-data">
+      <div class="dataroot" id="dataRoot">
+        <div class="tabbar subbar">
+          <div class="ptabs" role="tablist" aria-label="データの画面の切り替え">
+            <button role="tab" data-sub="names">名前をそろえる <span class="badge" id="badgeNames"></span></button>
+            <button role="tab" data-sub="types">型をそろえる <span class="badge" id="badgeTypes"></span></button>
+            <button role="tab" data-sub="db" id="tabDb" hidden>DB と連携</button>
+            <button role="tab" data-sub="long">縦持ちで確認</button>
+          </div>
+          <!-- 元に戻す・やり直し：データの画面の操作だけ（データセットの出し入れ・並べ替え・名前と型のそろえ） -->
+          <span class="vsep"></span>
+          <button id="btnUndo" class="ghost icon" title="元に戻す (Ctrl+Z)" aria-label="元に戻す" disabled>
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 3.5 2.5 6.5l3 3"/><path d="M2.5 6.5h7a4 4 0 0 1 0 8H7"/></svg>
+          </button>
+          <button id="btnRedo" class="ghost icon" title="やり直し (Ctrl+Y)" aria-label="やり直し" disabled>
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m10.5 3.5 3 3-3 3"/><path d="M13.5 6.5h-7a4 4 0 0 0 0 8H9"/></svg>
+          </button>
+          <div class="spacer"></div>
+          <div class="right" id="subRight"></div>
+          <!-- 縦持ちで確認のときだけ：行の数と書き出し（スクロールしても隠れないように、上に貼り付く段に置く） -->
+          <div class="right" id="longTools" hidden>
+            <span id="longInfo"></span>
+            <button class="small" id="btnCsv" title="つないだ表の全体を CSV で保存します（絞り込みに関係なく、すべての行）">CSV で保存</button>
+            <button class="small" id="btnCopy" title="つないだ表の全体をコピーします（絞り込みに関係なく、すべての行）。表計算ソフトに貼り付けられます">コピー</button>
+          </div>
+        </div>
+
+        <div class="view" id="v-names">
+          <div class="problems" id="problems" hidden></div>
+          <div class="toolbar">
+            <label><input type="checkbox" id="onlyPart" checked> 一部のデータセットにしかない名前だけ</label>
+            <span>数字は、その名前が出てくる行の数（縦持ちの行）。右の欄に書いた名前にそろえる（既にある名前を書くと1つにまとまる）</span>
+          </div>
+          <h3>列の名前 <small>行属性と条件（つないだ表では、どちらも「分類の列」）</small></h3>
+          <table class="grid" id="tCols"></table>
+          <h3>項目 <small>項目と単位の組で1つ。単位が違えば別の項目のまま並ぶ</small></h3>
+          <table class="grid" id="tItems"></table>
+          <h3>列の値 <small>分類の列ごとの値（例：処理の「無処理」と「対照」）</small></h3>
+          <table class="grid" id="tVals"></table>
+        </div>
+
+        <div class="view" id="v-types" hidden>
+          <p class="lead" style="font-size:12.5px;color:var(--muted)">同じ項目（項目と単位の組）で、データセットによって型が違うもの。型を選ぶと、つないだデータの中だけで変える。読めない値は NA にして、ここに出す。</p>
+          <div id="typeCards"></div>
+        </div>
+
+        <!-- 外部の DB と連携：組織の設定（site/site.json）に DB があるときだけ出す -->
+        <div class="view" id="v-db" hidden>
+          <p class="lead" style="font-size:12.5px;color:var(--muted)">外部の DB の情報を、つないだ表に横に付ける。付けた列は分類の列として、集計・グラフ・ノートブック・CSV で使える。元のデータは書き換えない。設定は Weft ファイルに残る（DB の中身は開くたびに読む）。</p>
+          <div id="dbCards"></div>
+        </div>
+
+        <div class="view" id="v-long" hidden>
+          <!-- 絞り込み：画面で見るためだけ（つないだ表・CSV・コピー・集計などは変えない） -->
+          <div class="lfilter" id="longFilter">
+            <span class="lab">絞り込み</span>
+            <select id="lfDs" aria-label="データセットで絞り込む"></select>
+            <select id="lfItem" aria-label="項目で絞り込む"></select>
+            <select id="lfCol" aria-label="分類の列を選ぶ"></select>
+            <select id="lfVal" aria-label="分類の列の値で絞り込む" hidden></select>
+            <select id="lfState" aria-label="値の状態で絞り込む">
+              <option value="">値：すべて</option><option value="value">値がある</option><option value="na">NA</option><option value="blank">未入力</option>
+            </select>
+            <button class="link" id="lfClear" hidden>絞り込みを外す</button>
+          </div>
+          <div class="longwrap"><table class="long" id="tLong"></table></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 集計の画面：処理の流れと結果（横に並べる・縦に並べる・図にする） -->
+    <div class="screen" id="s-stats">
+      <section class="statview" id="statView"></section>
+    </div>
+    <!-- グラフの画面：Graphic Walker（CDN）を初めて開いたときに読み込む -->
+    <div class="screen" id="s-graph">
+      <section class="gwview" id="gwView">
+        <div class="st-bar">
+          <span class="lab">渡すデータの形</span>
+          <div class="seg" id="gwShape"><button data-gwshape="long">縦持ち（つないだまま）</button><button data-gwshape="wide">項目ごとの列</button></div>
+          <span class="gw-note" id="gwNote"></span>
+          <span class="spacer"></span>
+          <span class="status" id="gwStatus" style="font-size:12px;color:var(--muted)"></span>
+          <button class="small" id="gwExport" title="作ったグラフとデータを、1つの HTML ファイルに保存します。ほかの人にファイルを渡せば、ブラウザで見られます（インターネットへの接続が要ります）">HTML で保存</button>
+        </div>
+        <div class="gw-mount" id="gwMount"></div>
+      </section>
+    </div>
+    <!-- ノートブックの画面：JupyterLite（lite/。初めて開いたときに読み込む）。つないだ表は weft_data.json として渡す -->
+    <div class="screen" id="s-nb">
+      <section class="nbview" id="nbView">
+        <div class="nbbar">
+          <span class="fresh" id="nbFresh" hidden></span>
+          <span id="nbStatus"></span>
+          <span class="spacer"></span>
+          <button class="small" id="nbExport" title="つないだ表（weft_data.json）と、読み込むモジュール（weft.py）を書き出します。同じフォルダに置けば、手元の Python（Anaconda など）でも weft.load(&quot;weft_data.json&quot;) で読めます">Python 用に書き出す（.json と weft.py）</button>
+        </div>
+        <div class="nb-mount">
+          <iframe id="nbFrame" title="ノートブック（JupyterLite）"></iframe>
+          <div class="gw-msg" id="nbMsg"></div>
+        </div>
+      </section>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="bigdrop" id="bigDrop" hidden>ここに落とすと、Weft ファイル（.weft）を開きます</div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

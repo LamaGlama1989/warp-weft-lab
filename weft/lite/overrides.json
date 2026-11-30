@@ -1,0 +1,5 @@
+{
+  "@jupyterlab/translation-extension:plugin": { "locale": "ja_JP" },
+  "@jupyterlab/apputils-extension:themes": { "adaptive-theme": true },
+  "@jupyterlab/docmanager-extension:plugin": { "autosaveInterval": 15 }
+}
